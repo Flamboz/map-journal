@@ -2,6 +2,7 @@ import type { Dispatch } from "react";
 import type { UseFormReset } from "react-hook-form";
 import { deleteEventPhoto, type MapEvent, updateEvent, uploadEventPhotos } from "../../../lib/api";
 import { getApiErrorMessage, isApiErrorCode } from "../../../lib/api/errors";
+import { MAX_ATTACHMENTS_PER_UPLOAD, selectValidAttachments } from "../../../lib/attachmentRules";
 import { type EventFormState, eventToFormState } from "../../../lib/eventForm";
 import type { EventDetailsAction, EventDetailsState } from "./eventDetailsReducer";
 
@@ -10,6 +11,7 @@ type UseEventDetailsMutationsArgs = {
   state: EventDetailsState;
   dispatch: Dispatch<EventDetailsAction>;
   reset: UseFormReset<EventFormState>;
+  pendingLocation: { lat: number; lng: number } | null;
   onMissingEvent: () => void;
   onCancelSuccess: () => void;
   onSaveSuccess: (event: MapEvent) => void;
@@ -24,6 +26,7 @@ export function useEventDetailsMutations({
   state,
   dispatch,
   reset,
+  pendingLocation,
   onMissingEvent,
   onCancelSuccess,
   onSaveSuccess,
@@ -53,14 +56,22 @@ export function useEventDetailsMutations({
 
   async function cancelEditing() {
     await runPhotoAction(async (token) => {
-      for (const photoId of state.uploadedPhotoIds) {
-        await deleteEventPhoto(token, state.event.id, photoId);
-      }
+      await deleteStagedUploads(token);
 
       dispatch({ type: "CANCEL_EDIT" });
       reset(eventToFormState(state.event));
       onCancelSuccess();
     });
+  }
+
+  async function deleteStagedUploads(token: string) {
+    await Promise.all(state.uploadedPhotoIds.map((photoId) => deleteEventPhoto(token, state.event.id, photoId)));
+  }
+
+  function discardUploadedPhotos() {
+    if (authToken) {
+      deleteStagedUploads(authToken).catch(() => undefined);
+    }
   }
 
   async function saveChanges(values: EventFormState) {
@@ -89,6 +100,7 @@ export function useEventDetailsMutations({
         sharedWithEmails: values.sharedWithEmails,
         photoIdsToDelete: state.photosToDelete,
         previewPhotoId: stagedPreviewId !== savedPreviewId ? stagedPreviewId : undefined,
+        ...(pendingLocation ? { lat: pendingLocation.lat, lng: pendingLocation.lng } : {}),
       });
 
       dispatch({ type: "SAVE_SUCCESS", payload: updatedEvent });
@@ -111,9 +123,19 @@ export function useEventDetailsMutations({
       return;
     }
 
+    const selection = selectValidAttachments(files);
+    if (selection.accepted.length === 0) {
+      dispatch({ type: "SET_SAVE_ERROR", payload: selection.rejectionMessage });
+      return;
+    }
+
     await runPhotoAction(async (token) => {
-      const photos = await uploadEventPhotos(token, state.event.id, files);
-      dispatch({ type: "ADD_UPLOADED_PHOTOS", payload: photos });
+      for (let start = 0; start < selection.accepted.length; start += MAX_ATTACHMENTS_PER_UPLOAD) {
+        const batch = selection.accepted.slice(start, start + MAX_ATTACHMENTS_PER_UPLOAD);
+        const photos = await uploadEventPhotos(token, state.event.id, batch);
+        dispatch({ type: "ADD_UPLOADED_PHOTOS", payload: photos });
+      }
+      dispatch({ type: "SET_SAVE_ERROR", payload: selection.rejectionMessage });
     });
   }
 
@@ -125,5 +147,5 @@ export function useEventDetailsMutations({
     dispatch({ type: "MARK_PHOTO_AS_PREVIEW", payload: photoId });
   }
 
-  return { cancelEditing, saveChanges, addPhotos, stagePhotoDeletion, stagePreviewPhoto };
+  return { cancelEditing, discardUploadedPhotos, saveChanges, addPhotos, stagePhotoDeletion, stagePreviewPhoto };
 }

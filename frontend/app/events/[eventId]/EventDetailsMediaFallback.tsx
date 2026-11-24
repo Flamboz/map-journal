@@ -7,8 +7,8 @@ type EventDetailsMediaFallbackProps = {
 export default function EventDetailsMediaFallback({ photos }: EventDetailsMediaFallbackProps) {
   if (photos.length === 0) {
     return (
-      <div className="h-72 rounded-2xl bg-[color:var(--empty-bg)] shadow-inner md:h-96 lg:h-[360px]">
-        <div className="flex h-full items-center justify-center text-sm text-gray-600">No attachments available</div>
+      <div className="flex min-h-16 items-center rounded-2xl bg-[color:var(--empty-bg)] px-5 py-3 text-sm text-gray-600 shadow-inner">
+        No attachments available
       </div>
     );
   }

@@ -1,6 +1,8 @@
+import Link from "next/link";
 import type { MapEvent } from "../../../lib/api";
 import StarRating from "../../components/StarRating";
 import EmptyValue from "../../components/EmptyValue";
+import { formatEventLocation, getEventMapHref } from "./eventLocation";
 
 type EventDetailsReadOnlyViewProps = {
   event: MapEvent;
@@ -51,6 +53,19 @@ export default function EventDetailsReadOnlyView({ event, dateText }: EventDetai
       </div>
 
       <div className="mx-auto w-full max-w-3xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-4 shadow-sm sm:p-5">
+          <div>
+            <p className="text-xs font-medium text-gray-500">LOCATION</p>
+            <p className="mt-2 text-base text-gray-900">{formatEventLocation(event)}</p>
+          </div>
+          <Link
+            href={getEventMapHref(event.id)}
+            className="inline-flex min-h-11 items-center rounded-full border border-gray-300 px-4 text-sm font-medium text-slate-800 hover:bg-gray-50"
+          >
+            Show on map
+          </Link>
+        </div>
+
         <div className="rounded-lg bg-white p-4 shadow-sm sm:p-5">
           <p className="text-xs font-medium text-gray-500">DESCRIPTION</p>
           <p className="mt-2 text-base text-gray-700">
@@ -75,7 +90,7 @@ export default function EventDetailsReadOnlyView({ event, dateText }: EventDetai
                   placeholderClassName="text-base italic text-gray-500"
                 />
               ) : (
-                <StarRating rating={rating} numericClassName="text-base text-gray-900" />
+                <StarRating rating={rating} />
               )}
             </div>
             <div className="text-sm text-gray-700">

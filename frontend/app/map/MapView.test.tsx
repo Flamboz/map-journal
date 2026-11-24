@@ -276,7 +276,7 @@ describe("MapView", () => {
     fireEvent.click(marker);
 
     expect(await screen.findByText("01/03/2026 – 03/03/2026")).toBeInTheDocument();
-    expect(screen.getByLabelText("Event rating")).toHaveTextContent("★★★★★★★☆☆☆");
+    expect(screen.getByRole("img", { name: "Event rating: 7 out of 10" })).toHaveTextContent("★★★★★★★☆☆☆");
 
     const image = screen.getByAltText("Gallery Day attachment 1") as HTMLImageElement;
     expect(image.src).toContain("/uploads/user-1/event-50/c.jpg");
@@ -312,7 +312,7 @@ describe("MapView", () => {
     fireEvent.click(marker);
 
     expect(await screen.findByText("No Rating Event")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Event rating")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Event rating/ })).not.toBeInTheDocument();
   });
 
   it("opens draft form when map is clicked and validates required fields", async () => {

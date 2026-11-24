@@ -67,18 +67,16 @@ export default function EventPhotosCarousel({
 
   if (photos.length === 0) {
     return (
-      <div className="relative">
-        <div className="h-72 md:h-96 lg:h-[360px] rounded-2xl bg-[color:var(--empty-bg)] shadow-inner flex items-center justify-center text-sm text-gray-600">
-          <div className="text-center">
-            <svg className="mx-auto mb-2 h-8 w-8 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7" />
-              <path strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M8 3v4M16 3v4M3 11h18" />
-            </svg>
-            <div>No attachments available</div>
-          </div>
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 rounded-2xl bg-[color:var(--empty-bg)] px-5 py-3 text-sm text-gray-600 shadow-inner">
+        <div className="flex items-center gap-2">
+          <svg aria-hidden="true" className="h-5 w-5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7" />
+            <path strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M8 3v4M16 3v4M3 11h18" />
+          </svg>
+          <span>No attachments available</span>
         </div>
         {onAddPhotos && (
-          <label className="absolute right-4 bottom-4 z-30 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-lg cursor-pointer">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow">
             <PlusIcon />
             <span>Add attachment</span>
             <input

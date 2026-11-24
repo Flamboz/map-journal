@@ -1,24 +1,30 @@
 "use client";
 
-import { type ReactNode, useEffect, useReducer, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useReducer, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { MapEvent } from "../../../lib/api";
+import { fetchEventById, type MapEvent, type PlaceSearchResult } from "../../../lib/api";
 import { type EventFormState, eventFormSchema, eventToFormState } from "../../../lib/eventForm";
 import { scrollToTop } from "../../../lib/scrollToTop";
 import { useAuthSession } from "../../../lib/useAuthSession";
 import { useDeleteEvent } from "../../components/useDeleteEvent";
 import { useEventFieldOptions } from "../../components/useEventFieldOptions";
+import { useRefreshWhenStale } from "../../components/useRefreshWhenStale";
+import { useUnsavedChangesWarning } from "../../components/useUnsavedChangesWarning";
 import DeleteEventConfirmationModal from "../../components/DeleteEventConfirmationModal";
+import { formatEventDateRange } from "../../../lib/dates";
 import EventDetailsEditForm from "./EventDetailsEditForm";
+import EventDetailsReadOnlyView from "./EventDetailsReadOnlyView";
+import EventLocationField from "./EventLocationField";
 import EventPhotosCarousel from "./EventPhotosCarousel";
 import { createInitialEventDetailsState, eventDetailsReducer } from "./eventDetailsReducer";
+import { formatEventLocation } from "./eventLocation";
 import { useEventDetailsMutations } from "./useEventDetailsMutations";
 
 type EventDetailsClientProps = {
   initialEvent: MapEvent;
-  readOnlyView: ReactNode;
+  pinNavigation: ReactNode;
   mediaPlaceholder: ReactNode;
 };
 
@@ -35,7 +41,7 @@ function getUrlWithoutEditParam(pathname: string, searchParams: URLSearchParams 
   return nextQuery ? `${pathname}?${nextQuery}` : pathname;
 }
 
-export default function EventDetailsClient({ initialEvent, readOnlyView, mediaPlaceholder }: EventDetailsClientProps) {
+export default function EventDetailsClient({ initialEvent, pinNavigation, mediaPlaceholder }: EventDetailsClientProps) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -48,8 +54,23 @@ export default function EventDetailsClient({ initialEvent, readOnlyView, mediaPl
     defaultValues: eventToFormState(initialEvent),
   });
   const { reset } = form;
+  const [pendingPlace, setPendingPlace] = useState<PlaceSearchResult | null>(null);
   const canEdit = state.event.accessLevel === "owner";
   const isEditRequested = searchParams?.get("edit") === "true";
+  const hasPhotoChanges =
+    state.draftPhotos.map((photo) => photo.id).join() !== state.event.photos.map((photo) => photo.id).join();
+  const hasUnsavedChanges = state.isEditing && (form.formState.isDirty || pendingPlace !== null || hasPhotoChanges);
+
+
+  useRefreshWhenStale(() => {
+    if (!authToken || state.isEditing) {
+      return;
+    }
+
+    fetchEventById(state.event.id, authToken)
+      .then((freshEvent) => dispatch({ type: "REFRESH_EVENT", payload: freshEvent }))
+      .catch(() => undefined);
+  });
 
   const deletion = useDeleteEvent((outcome) => {
     if (outcome === "not-found") {
@@ -89,16 +110,38 @@ export default function EventDetailsClient({ initialEvent, readOnlyView, mediaPl
     state,
     dispatch,
     reset,
+    pendingLocation: pendingPlace,
     onMissingEvent: () => router.replace(MISSING_EVENT_URL),
-    onCancelSuccess: clearEditSearchParam,
-    onSaveSuccess: () => scrollToTop(),
+    onCancelSuccess: () => {
+      setPendingPlace(null);
+      clearEditSearchParam();
+    },
+    onSaveSuccess: () => {
+      setPendingPlace(null);
+      scrollToTop();
+    },
   });
+
+  useUnsavedChangesWarning(hasUnsavedChanges, mutations.discardUploadedPhotos);
 
   const isBusy = state.isPhotoActionRunning || state.isSaving;
 
   return (
     <>
-      {!state.isEditing && readOnlyView}
+      {!state.isEditing && (
+        <div className="space-y-6">
+          {state.event.lat === initialEvent.lat && state.event.lng === initialEvent.lng && pinNavigation}
+          <EventDetailsReadOnlyView
+            event={state.event}
+            dateText={formatEventDateRange(state.event.startDate, state.event.endDate)}
+          />
+          {!canEdit && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+              This event is shared with you. You can view it here, but edits, deletes, and attachment changes are disabled.
+            </div>
+          )}
+        </div>
+      )}
       {!isHydrated && mediaPlaceholder}
 
       <section className="space-y-6">
@@ -141,6 +184,14 @@ export default function EventDetailsClient({ initialEvent, readOnlyView, mediaPl
               onSetPreviewPhoto={mutations.stagePreviewPhoto}
             />
 
+            <EventLocationField
+              currentLocation={formatEventLocation(state.event)}
+              pendingPlace={pendingPlace}
+              disabled={isBusy}
+              onPlaceSelect={setPendingPlace}
+              onUndo={() => setPendingPlace(null)}
+            />
+
             <EventDetailsEditForm
               form={form}
               labelOptions={labelOptions}
@@ -148,6 +199,7 @@ export default function EventDetailsClient({ initialEvent, readOnlyView, mediaPl
               saveError={state.saveError}
               isBusy={isBusy}
               isSaving={state.isSaving}
+              hasUnsavedChanges={hasUnsavedChanges}
               onCancel={() => void mutations.cancelEditing()}
               onSubmit={form.handleSubmit(mutations.saveChanges)}
             />

@@ -5,6 +5,7 @@ import { type UseFormReturn, useWatch } from "react-hook-form";
 import { lookupShareableUserEmail } from "../../lib/api";
 import type { EventFormState } from "../../lib/eventForm";
 import { useAuthSession } from "../../lib/useAuthSession";
+import { FieldError, getFieldErrorProps } from "./FieldError";
 
 type EventVisibilityFieldsProps = {
   form: UseFormReturn<EventFormState>;
@@ -146,6 +147,8 @@ export function EventVisibilityFields({ form, disabled = false }: EventVisibilit
               <input
                 id="event-share-email"
                 type="email"
+                aria-label="Email of the person to share with"
+                {...getFieldErrorProps("event-share-email-error", addError ?? sharedWithError)}
                 value={pendingEmail}
                 onChange={(event) => {
                   setPendingEmail(event.target.value);
@@ -217,8 +220,7 @@ export function EventVisibilityFields({ form, disabled = false }: EventVisibilit
                 </div>
               )}
 
-              {addError && <p className="text-sm text-red-600">{addError}</p>}
-              {!addError && sharedWithError && <p className="text-sm text-red-600">{sharedWithError}</p>}
+              <FieldError id="event-share-email-error" message={addError ?? sharedWithError} className="text-sm text-red-600" />
             </div>
           )}
         </div>

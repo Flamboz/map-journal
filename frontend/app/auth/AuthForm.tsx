@@ -2,6 +2,7 @@
 
 import type { FieldErrors, UseFormRegister } from "react-hook-form";
 import type { AuthFormValues } from "./auth-schema";
+import { FieldError, getFieldErrorProps } from "../components/FieldError";
 
 type AuthFormProps = {
   register: UseFormRegister<AuthFormValues>;
@@ -32,6 +33,8 @@ export function AuthForm({
         </label>
         <input
           id="auth-email"
+          aria-required="true"
+          {...getFieldErrorProps("auth-email-error", emailError)}
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
@@ -40,7 +43,7 @@ export function AuthForm({
           }`}
           {...register("email")}
         />
-        {emailError && <p className="mt-1 text-sm text-red-600">{emailError}</p>}
+        <FieldError id="auth-email-error" message={emailError} />
       </div>
 
       <div>
@@ -50,6 +53,8 @@ export function AuthForm({
         </label>
         <input
           id="auth-password"
+          aria-required="true"
+          {...getFieldErrorProps("auth-password-error", passwordError)}
           type="password"
           autoComplete={submitLabel === "Register" ? "new-password" : "current-password"}
           placeholder="At least 8 characters"
@@ -58,7 +63,7 @@ export function AuthForm({
           }`}
           {...register("password")}
         />
-        {passwordError && <p className="mt-1 text-sm text-red-600">{passwordError}</p>}
+        <FieldError id="auth-password-error" message={passwordError} />
       </div>
 
       <div className="rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] px-4 py-3 text-sm text-slate-700">
@@ -76,7 +81,7 @@ export function AuthForm({
       </div>
 
       {serverError && (
-        <div className="rounded-[var(--radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-red-600">
+        <div role="alert" className="rounded-[var(--radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-red-600">
           <p>{serverError}</p>
         </div>
       )}

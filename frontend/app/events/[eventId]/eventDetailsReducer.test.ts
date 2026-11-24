@@ -46,4 +46,18 @@ describe("eventDetailsReducer", () => {
     expect(saved.event.name).toBe("Updated Name");
     expect(saved.draftPhotos).toEqual([secondPhoto]);
   });
+
+  it("ignores a background refresh while the event is being edited", () => {
+    const initial = createInitialEventDetailsState(makeMapEvent({ photos: [existingPhoto] }));
+    const editing = eventDetailsReducer(
+      eventDetailsReducer(initial, { type: "START_EDIT" }),
+      { type: "ADD_UPLOADED_PHOTOS", payload: [uploadedPhoto] },
+    );
+    const refreshed = makeMapEvent({ name: "Renamed elsewhere", photos: [existingPhoto] });
+
+    expect(eventDetailsReducer(editing, { type: "REFRESH_EVENT", payload: refreshed })).toBe(editing);
+    expect(eventDetailsReducer(initial, { type: "REFRESH_EVENT", payload: refreshed }).event.name).toBe(
+      "Renamed elsewhere",
+    );
+  });
 });

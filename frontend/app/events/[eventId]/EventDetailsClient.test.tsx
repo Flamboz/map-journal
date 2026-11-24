@@ -10,6 +10,7 @@ import {
   fetchAllowedLabels,
   fetchAllowedVisitCompanies,
   fetchEventById,
+  searchPlaces,
   updateEvent,
   uploadEventPhotos,
 } from "../../../lib/api";
@@ -35,6 +36,7 @@ vi.mock("../../../lib/api", () => ({
   updateEvent: vi.fn(),
   uploadEventPhotos: vi.fn(),
   deleteEvent: vi.fn(),
+  searchPlaces: vi.fn(),
 }));
 
 vi.mock("./EventPhotosCarousel", () => ({
@@ -74,7 +76,7 @@ vi.mock("./EventPhotosCarousel", () => ({
 }));
 
 const defaultClientShellProps = {
-  readOnlyView: <p>Read-only details</p>,
+  pinNavigation: null,
   mediaPlaceholder: <p>Loading attachments</p>,
 };
 
@@ -113,6 +115,31 @@ it("sends staged photo deletions on save", async () => {
         photoIdsToDelete: [photo1.id],
       }),
     );
+  });
+});
+
+it("moves the event to a searched place on save", async () => {
+  const eventId = "550e8400-e29b-41d4-a716-446655440001";
+  const initialEvent = makeMapEvent({ id: eventId, city: "Lviv", lat: 49.84, lng: 24.03 });
+  vi.mocked(fetchAllowedLabels).mockResolvedValue([]);
+  vi.mocked(fetchAllowedVisitCompanies).mockResolvedValue([]);
+  vi.mocked(searchPlaces).mockResolvedValue([{ displayName: "Kyiv, Ukraine", lat: 50.45, lng: 30.52 }]);
+  vi.mocked(updateEvent).mockResolvedValue({ ...initialEvent, city: "Kyiv", lat: 50.45, lng: 30.52 });
+
+  render(<EventDetailsClient initialEvent={initialEvent} {...defaultClientShellProps} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit event" }));
+  expect(screen.getByText("Lviv (49.8400, 24.0300)")).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("Search a new location"), { target: { value: "Kyiv" } });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Kyiv, Ukraine" }));
+
+  expect(screen.getByText("Kyiv, Ukraine")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+  await waitFor(() => {
+    expect(updateEvent).toHaveBeenCalledWith("token-1", expect.objectContaining({ eventId, lat: 50.45, lng: 30.52 }));
   });
 });
 
@@ -275,6 +302,10 @@ describe("EventDetailsClient delete flow", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("alertdialog", { name: "Discard your changes?" })).toBeInTheDocument();
+    expect(deleteEventPhoto).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
 
     await waitFor(() => {
       expect(deleteEventPhoto).toHaveBeenCalledWith("token-1", eventId, uploadedPhoto.id);

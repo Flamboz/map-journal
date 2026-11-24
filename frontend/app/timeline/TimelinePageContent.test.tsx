@@ -4,6 +4,8 @@ import { makeMapEvent } from "../../test/fixtures";
 import { fetchUserEvents } from "../../lib/api";
 import TimelinePageContent from "./TimelinePageContent";
 
+vi.mock("../components/RefreshWhenStale", () => ({ default: () => null }));
+
 vi.mock("../../lib/api", () => ({
   fetchUserEvents: vi.fn(),
 }));

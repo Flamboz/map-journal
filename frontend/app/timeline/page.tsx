@@ -5,7 +5,12 @@ import { authOptions } from "../../auth.config";
 import TimelineLoadingView from "./TimelineLoadingView";
 import TimelinePageContent from "./TimelinePageContent";
 
-export default async function TimelinePage() {
+type TimelinePageProps = {
+  searchParams?: Promise<{ label?: string }>;
+};
+
+export default async function TimelinePage({ searchParams }: TimelinePageProps = {}) {
+  const params = (await searchParams) ?? {};
   const session = await getServerSession(authOptions);
   const authToken = session?.accessToken ?? "";
 
@@ -15,7 +20,7 @@ export default async function TimelinePage() {
 
   return (
     <Suspense fallback={<TimelineLoadingView />}>
-      <TimelinePageContent authToken={authToken} />
+      <TimelinePageContent authToken={authToken} initialLabel={params.label ?? null} />
     </Suspense>
   );
 }

@@ -46,4 +46,24 @@ describe("TimelineClient", () => {
     expect(screen.getByText("First Trip").closest("[data-timeline-event]")).toHaveAttribute("hidden");
     expect(screen.getByText("Second Trip").closest("[data-timeline-event]")).not.toHaveAttribute("hidden");
   });
+
+  it("starts from the label in the link and keeps the chosen label in the URL", () => {
+    const viewModel = buildTimelineViewModel(sampleEvents);
+    window.history.replaceState(null, "", "/timeline?label=lake");
+
+    render(
+      <TimelineClient labels={viewModel.labels} stats={viewModel.stats} initialLabel="lake">
+        <TimelineList years={viewModel.years} />
+      </TimelineClient>,
+    );
+
+    expect(screen.getByRole("button", { name: "lake" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("First Trip").closest("[data-timeline-event]")).toHaveAttribute("hidden");
+
+    fireEvent.click(screen.getByRole("button", { name: "hike" }));
+    expect(window.location.search).toBe("?label=hike");
+
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(window.location.search).toBe("");
+  });
 });

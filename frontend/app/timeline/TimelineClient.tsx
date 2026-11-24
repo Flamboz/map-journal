@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
+import { replaceSearchParams } from "../../lib/replaceSearchParams";
 
 type TimelineClientProps = {
   labels: string[];
@@ -9,15 +10,18 @@ type TimelineClientProps = {
     count: number;
     years: number;
   };
+  initialLabel?: string | null;
   children: ReactNode;
 };
+
+const ALL_LABELS = "All";
 
 function formatCount(value: number, noun: string): string {
   return `${value} ${noun}${value === 1 ? "" : "s"}`;
 }
 
-export default function TimelineClient({ labels, stats, children }: TimelineClientProps) {
-  const [filter, setFilter] = useState("All");
+export default function TimelineClient({ labels, stats, initialLabel = null, children }: TimelineClientProps) {
+  const [filter, setFilter] = useState(initialLabel && labels.includes(initialLabel) ? initialLabel : ALL_LABELS);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -33,7 +37,7 @@ export default function TimelineClient({ labels, stats, children }: TimelineClie
 
     for (const eventElement of eventElements) {
       const eventLabels = eventElement.dataset.eventLabels?.split("|").filter(Boolean) ?? [];
-      eventElement.hidden = filter !== "All" && !eventLabels.includes(filter);
+      eventElement.hidden = filter !== ALL_LABELS && !eventLabels.includes(filter);
     }
 
     for (const monthElement of monthElements) {
@@ -50,6 +54,11 @@ export default function TimelineClient({ labels, stats, children }: TimelineClie
     }
   }, [filter]);
 
+  function handleFilterChange(label: string) {
+    setFilter(label);
+    replaceSearchParams((params) => (label === ALL_LABELS ? params.delete("label") : params.set("label", label)));
+  }
+
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
       <header className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
@@ -65,9 +74,9 @@ export default function TimelineClient({ labels, stats, children }: TimelineClie
             <button
               key={label}
               type="button"
-              onClick={() => setFilter(label)}
+              onClick={() => handleFilterChange(label)}
               aria-pressed={filter === label}
-              className={`shrink-0 rounded-full border px-3 py-1 text-sm font-medium transition ${
+              className={`shrink-0 rounded-full border px-3 py-1 text-sm font-medium transition pointer-coarse:min-h-11 ${
                 filter === label
                   ? "border-[color:var(--accent-weak)] bg-[color:var(--accent-weak-bg)] text-[color:var(--accent-weak-text)]"
                   : "border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] text-slate-700 hover:bg-[color:var(--paper-muted)]"

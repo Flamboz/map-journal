@@ -16,10 +16,10 @@ vi.mock("../../../lib/api", () => ({
 }));
 
 vi.mock("./EventDetailsClient", () => ({
-  default: ({ initialEvent, readOnlyView }: { initialEvent: { id: string; name: string }; readOnlyView: ReactNode }) => (
+  default: ({ initialEvent, pinNavigation }: { initialEvent: { id: string; name: string }; pinNavigation: ReactNode }) => (
     <div data-testid="event-details-client">
       <p>{`${initialEvent.id}-${initialEvent.name}`}</p>
-      {readOnlyView}
+      {pinNavigation}
     </div>
   ),
 }));
@@ -68,7 +68,6 @@ describe("EventDetailsPageContent", () => {
 
     expect(fetchEventById).toHaveBeenCalledWith(eventId, "token-1");
     expect(screen.getByText(`${eventId}-River Walk`)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "River Walk" })).toBeInTheDocument();
     expect(screen.getByText("Event 2 of 3 at this pin")).toBeInTheDocument();
   });
 

@@ -18,6 +18,7 @@ export type EventDetailsAction =
   | { type: "SET_SAVING"; payload: boolean }
   | { type: "SET_PHOTO_ACTION_RUNNING"; payload: boolean }
   | { type: "SAVE_SUCCESS"; payload: MapEvent }
+  | { type: "REFRESH_EVENT"; payload: MapEvent }
   | { type: "ADD_UPLOADED_PHOTOS"; payload: MapEventPhoto[] }
   | { type: "MARK_PHOTO_FOR_DELETION"; payload: string }
   | { type: "MARK_PHOTO_AS_PREVIEW"; payload: string };
@@ -51,6 +52,8 @@ export function eventDetailsReducer(state: EventDetailsState, action: EventDetai
       return { ...state, isSaving: action.payload };
     case "SET_PHOTO_ACTION_RUNNING":
       return { ...state, isPhotoActionRunning: action.payload };
+    case "REFRESH_EVENT":
+      return state.isEditing ? state : { ...state, event: action.payload, draftPhotos: action.payload.photos };
     case "SAVE_SUCCESS":
       return { ...withoutStagedChanges({ ...state, event: action.payload }), isEditing: false };
     case "ADD_UPLOADED_PHOTOS": {
