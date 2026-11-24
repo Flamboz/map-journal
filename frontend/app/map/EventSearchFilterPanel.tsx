@@ -1,16 +1,22 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import { fetchUserEvents, type EventSearchFilters, type MapEvent } from "../../lib/api";
+import { formatEventDateRange } from "../../lib/dates";
 import { useAuthSession } from "../../lib/useAuthSession";
 import { EventAccessBadge } from "../components/EventAccessBadge";
 import { EventLabelsPicker } from "../components/EventFormFields";
+import { hasActiveSearchFilters } from "./eventSearchFilters";
 
 type EventSearchFilterPanelProps = {
   labelOptions: string[];
   visitCompanyOptions: string[];
   results: MapEvent[];
-  onResultsLoaded: (events: MapEvent[]) => void;
+  initialFilters: EventSearchFilters;
+  shouldRunInitialSearch: boolean;
+  isFiltered: boolean;
+  onSearchResults: (filters: EventSearchFilters, events: MapEvent[]) => void;
+  onSearchCleared: () => void;
   onResultClick: (event: MapEvent) => void;
 };
 
@@ -18,27 +24,68 @@ export function EventSearchFilterPanel({
   labelOptions,
   visitCompanyOptions,
   results,
-  onResultsLoaded,
+  initialFilters,
+  shouldRunInitialSearch,
+  isFiltered,
+  onSearchResults,
+  onSearchCleared,
   onResultClick,
 }: EventSearchFilterPanelProps) {
   const { authToken } = useAuthSession();
-  const [search, setSearch] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
-  const [visitCompany, setVisitCompany] = useState("");
+  const [search, setSearch] = useState(initialFilters.search ?? "");
+  const [dateFrom, setDateFrom] = useState(initialFilters.dateFrom ?? "");
+  const [dateTo, setDateTo] = useState(initialFilters.dateTo ?? "");
+  const [selectedLabels, setSelectedLabels] = useState<string[]>(initialFilters.labels ?? []);
+  const [visitCompany, setVisitCompany] = useState(initialFilters.visitCompany ?? "");
+  const pendingInitialFiltersRef = useRef(
+    shouldRunInitialSearch && hasActiveSearchFilters(initialFilters) ? initialFilters : null,
+  );
   const [isSearchingEvents, setIsSearchingEvents] = useState(false);
   const [showFilters, setShowFilters] = useState(true);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [hasSearched, setHasSearched] = useState(false);
-  const listedEvents = hasSearched && !searchError ? results : [];
-  const hasNoMatches = hasSearched && !searchError && results.length === 0;
-  const hasActiveFilters =
-    search.trim().length > 0 ||
-    dateFrom.length > 0 ||
-    dateTo.length > 0 ||
-    selectedLabels.length > 0 ||
-    visitCompany.length > 0;
+  const currentFilters: EventSearchFilters = {
+    search: search.trim() || undefined,
+    dateFrom: dateFrom || undefined,
+    dateTo: dateTo || undefined,
+    labels: selectedLabels.length > 0 ? selectedLabels : undefined,
+    visitCompany: visitCompany || undefined,
+  };
+  const hasActiveFilters = hasActiveSearchFilters(currentFilters);
+
+  function clearFilters() {
+    setSearch("");
+    setDateFrom("");
+    setDateTo("");
+    setSelectedLabels([]);
+    setVisitCompany("");
+    setSearchError(null);
+    onSearchCleared();
+  }
+
+  async function runSearch(token: string, filters: EventSearchFilters) {
+    setSearchError(null);
+    setIsSearchingEvents(true);
+
+    try {
+      onSearchResults(filters, await fetchUserEvents(token, filters));
+    } catch {
+      setSearchError("Unable to search events right now.");
+    } finally {
+      setIsSearchingEvents(false);
+    }
+  }
+
+  const runInitialSearch = useEffectEvent(runSearch);
+
+  useEffect(() => {
+    const filters = pendingInitialFiltersRef.current;
+    if (!filters || !authToken) {
+      return;
+    }
+
+    pendingInitialFiltersRef.current = null;
+    void runInitialSearch(authToken, filters);
+  }, [authToken]);
 
   async function handleEventSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,44 +95,24 @@ export function EventSearchFilterPanel({
       return;
     }
 
-    setSearchError(null);
-    setIsSearchingEvents(true);
-
-    const filters: EventSearchFilters = {
-      search: search.trim() || undefined,
-      dateFrom: dateFrom || undefined,
-      dateTo: dateTo || undefined,
-      labels: selectedLabels.length > 0 ? selectedLabels : undefined,
-      visitCompany: visitCompany || undefined,
-    };
-
-    try {
-      onResultsLoaded(await fetchUserEvents(authToken, filters));
-      setHasSearched(true);
-    } catch {
-      setHasSearched(true);
-      setSearchError("Unable to search events right now.");
-    } finally {
-      setIsSearchingEvents(false);
+    if (!hasActiveFilters) {
+      setSearchError(null);
+      onSearchCleared();
+      return;
     }
+
+    await runSearch(authToken, currentFilters);
   }
 
   return (
     <section className="paper-card flex flex-1 flex-col p-4 lg:h-full lg:min-h-0">
       <div className="flex items-center justify-between max-lg:pr-12">
         <h2 className="text-2xl text-slate-900">Search Events</h2>
-        {hasActiveFilters && (
+        {(hasActiveFilters || isFiltered) && (
           <button
             type="button"
             className="text-sm font-semibold text-[color:var(--link)] transition hover:text-[color:var(--link-hover)] pointer-coarse:min-h-11"
-            onClick={() => {
-              setSearch("");
-              setDateFrom("");
-              setDateTo("");
-              setSelectedLabels([]);
-              setVisitCompany("");
-              setSearchError(null);
-            }}
+            onClick={clearFilters}
           >
             Clear all
           </button>
@@ -213,33 +240,36 @@ export function EventSearchFilterPanel({
       {searchError && <p className="mt-2 text-sm text-red-600">{searchError}</p>}
 
       <div className="mt-4 flex flex-1 flex-col border-t lg:min-h-0 border-[color:var(--border-soft)] pt-3">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-700">
-          Events ({listedEvents.length})
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-700" aria-live="polite">
+          {isFiltered ? `Matching events (${results.length})` : `All events (${results.length})`}
         </p>
-        {hasNoMatches && <p className="mt-2 text-sm text-red-600">No events match your current search and filters.</p>}
-        {hasSearched ? (
-          listedEvents.length > 0 ? (
-            <ul className="mt-2 space-y-2 pr-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" aria-label="Event search results">
-              {listedEvents.map((event) => (
-                <li key={event.id}>
-                  <button
-                    type="button"
-                    onClick={() => onResultClick(event)}
-                    className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-left text-sm text-slate-800 transition hover:bg-[color:var(--paper-muted)]"
-                    aria-label={`Open event ${event.name}`}
-                  >
-                    <p className="break-words font-medium text-slate-900">{event.name}</p>
+        {results.length > 0 ? (
+          <ul className="mt-2 space-y-2 pr-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" aria-label="Event search results">
+            {results.map((event) => (
+              <li key={event.id}>
+                <button
+                  type="button"
+                  onClick={() => onResultClick(event)}
+                  className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-left text-sm text-slate-800 transition hover:bg-[color:var(--paper-muted)]"
+                  aria-label={`Open event ${event.name}`}
+                >
+                  <p className="break-words font-medium text-slate-900">{event.name}</p>
+                  {event.accessLevel === "shared" && (
                     <div className="mt-2">
                       <EventAccessBadge event={event} />
                     </div>
-                    {event.startDate && <p className="text-xs text-slate-600">{event.startDate}</p>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null
+                  )}
+                  {event.startDate && (
+                    <p className="text-xs text-slate-600">{formatEventDateRange(event.startDate, event.endDate)}</p>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <p className="mt-2 text-sm text-slate-600">Run a search to load events.</p>
+          <p className="mt-2 text-sm text-slate-600">
+            {isFiltered ? "No events match your search and filters." : "No events yet. Click the map to add one."}
+          </p>
         )}
       </div>
     </section>

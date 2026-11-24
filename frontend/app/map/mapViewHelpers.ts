@@ -40,6 +40,28 @@ export function groupEventsByDistance(events: MapEvent[], thresholdMeters: numbe
   return groups;
 }
 
+export function findEventPosition(
+  groups: MapEventGroup[],
+  eventId: string,
+): { groupIndex: number; eventIndex: number } | null {
+  for (const [groupIndex, group] of groups.entries()) {
+    const eventIndex = group.events.findIndex((event) => event.id === eventId);
+    if (eventIndex >= 0) {
+      return { groupIndex, eventIndex };
+    }
+  }
+
+  return null;
+}
+
+export function getMarkerLabel(group: MapEventGroup): string {
+  if (group.events.length === 1) {
+    return group.events[0].name;
+  }
+
+  return `${group.events.length} events: ${group.events.map((event) => event.name).join(", ")}`;
+}
+
 export function formatShortAddress(address: ReverseGeocodeAddress | null): string | null {
   if (!address) {
     return null;

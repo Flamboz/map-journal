@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { getExtensionForMimeType, selectValidAttachments } from "../../lib/attachmentRules";
 import { useObjectUrls } from "../components/useObjectUrls";
 import { createPortal } from "react-dom";
 import { useDialogFocus } from "../components/useDialogFocus";
@@ -15,6 +16,15 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
   const [stagedFiles, setStagedFiles] = useState<File[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const [inputKey, setInputKey] = useState(0);
+  const [rejectionMessage, setRejectionMessage] = useState<string | null>(null);
+
+  const stageFiles = useCallback((files: File[]) => {
+    const selection = selectValidAttachments(files);
+    setRejectionMessage(selection.rejectionMessage);
+    if (selection.accepted.length > 0) {
+      setStagedFiles((previous) => [...previous, ...selection.accepted]);
+    }
+  }, []);
   const dialogRef = useDialogFocus<HTMLDivElement>();
 
   const objectUrls = useObjectUrls(stagedFiles);
@@ -27,17 +37,17 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
         .map((item) => {
           const blob = item.getAsFile();
           if (!blob) return null;
-          const ext = item.type.split("/")[1] ?? "png";
-          return new File([blob], `paste-${Date.now()}.${ext}`, { type: item.type });
+          const extension = getExtensionForMimeType(item.type) ?? "";
+          return new File([blob], `paste-${Date.now()}${extension}`, { type: item.type });
         })
         .filter((f): f is File => f !== null);
       if (files.length > 0) {
-        setStagedFiles((prev) => [...prev, ...files]);
+        stageFiles(files);
       }
     }
     window.addEventListener("paste", handlePaste);
     return () => window.removeEventListener("paste", handlePaste);
-  }, []);
+  }, [stageFiles]);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -50,7 +60,7 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
   function handleFileInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files || e.target.files.length === 0) return;
     const pickedFiles = Array.from(e.target.files);
-    setStagedFiles((prev) => [...prev, ...pickedFiles]);
+    stageFiles(pickedFiles);
     setInputKey((k) => k + 1);
   }
 
@@ -70,11 +80,9 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
     e.preventDefault();
     e.stopPropagation();
     setIsDragOver(false);
-    const files = Array.from(e.dataTransfer.files).filter(
-      (f) => f.type.startsWith("image/") || f.type.startsWith("video/"),
-    );
+    const files = Array.from(e.dataTransfer.files);
     if (files.length > 0) {
-      setStagedFiles((prev) => [...prev, ...files]);
+      stageFiles(files);
     }
   }
 
@@ -145,6 +153,12 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
             <p className="text-sm font-medium text-slate-700">Drop files here or click to browse</p>
             <p className="-mt-1 text-xs text-slate-500">Ctrl+V to paste from clipboard</p>
           </label>
+
+          {rejectionMessage && (
+            <p role="alert" className="text-sm text-red-600">
+              {rejectionMessage}
+            </p>
+          )}
 
           {stagedFiles.length > 0 && (
             <div className="grid grid-cols-4 gap-2">

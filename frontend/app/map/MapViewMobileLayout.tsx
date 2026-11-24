@@ -1,18 +1,22 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { CloseIcon } from "../components/icons";
 
 type MapViewMobileLayoutProps = {
   mapCanvas: ReactNode;
   sidebar: ReactNode;
   draftPanel: ReactNode;
   hasDraft: boolean;
+  isDraftDirty: boolean;
+  activeFilterCount: number;
   isSidebarOpen: boolean;
   isDraftOpen: boolean;
   onOpenSidebar: () => void;
   onCloseSidebar: () => void;
   onOpenDraft: () => void;
   onCloseDraft: () => void;
+  onDiscardDraft: () => void;
 };
 
 const MAP_PILL_BUTTON_CLASS =
@@ -34,12 +38,15 @@ export function MapViewMobileLayout({
   sidebar,
   draftPanel,
   hasDraft,
+  isDraftDirty,
+  activeFilterCount,
   isSidebarOpen,
   isDraftOpen,
   onOpenSidebar,
   onCloseSidebar,
   onOpenDraft,
   onCloseDraft,
+  onDiscardDraft,
 }: MapViewMobileLayoutProps) {
   const isDraftVisible = hasDraft && isDraftOpen;
   const sidebarCloseRef = useRef<HTMLButtonElement>(null);
@@ -59,14 +66,36 @@ export function MapViewMobileLayout({
 
   return (
     <>
-      <button type="button" className={`${MAP_PILL_BUTTON_CLASS} left-3`} onClick={onOpenSidebar}>
-        Filters
+      <button
+        type="button"
+        className={`${MAP_PILL_BUTTON_CLASS} left-3`}
+        aria-label={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : "Filters"}
+        onClick={onOpenSidebar}
+      >
+        {activeFilterCount > 0 ? `Filters · ${activeFilterCount}` : "Filters"}
       </button>
 
       {hasDraft && !isDraftOpen && (
-        <button type="button" className={`${MAP_PILL_BUTTON_CLASS} right-3`} onClick={onOpenDraft}>
-          Draft
-        </button>
+        <div className="absolute right-3 top-3 z-[1200] flex items-center gap-2">
+          <button
+            type="button"
+            className="min-h-11 rounded-full bg-[color:var(--accent-primary)] px-4 text-sm font-semibold text-white shadow"
+            onClick={onOpenDraft}
+          >
+            {isDraftDirty ? "Continue draft" : "Add event here"}
+          </button>
+          {!isDraftDirty && (
+            <button
+              type="button"
+              aria-label="Remove pin"
+              title="Remove pin"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] text-slate-700 shadow"
+              onClick={onDiscardDraft}
+            >
+              <CloseIcon />
+            </button>
+          )}
+        </div>
       )}
 
       {isSidebarOpen && (

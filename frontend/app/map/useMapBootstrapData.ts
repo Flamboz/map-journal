@@ -1,4 +1,6 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { replaceSearchParams } from "../../lib/replaceSearchParams";
+import { useRefreshWhenStale } from "../components/useRefreshWhenStale";
 import { fetchLastMapPosition, fetchUserEvents, type MapEvent } from "../../lib/api";
 import { WORLD_CENTER, WORLD_ZOOM } from "./mapViewConstants";
 import type { CenterState } from "./mapViewTypes";
@@ -7,6 +9,8 @@ type UseMapBootstrapDataArgs = {
   status: "loading" | "authenticated" | "unauthenticated";
   authToken: string | null;
   initialError: string | null;
+  linkedEventId?: string | null;
+  onEventsRefreshed?: (events: MapEvent[]) => void;
 };
 
 type UseMapBootstrapDataResult = {
@@ -16,21 +20,46 @@ type UseMapBootstrapDataResult = {
   setEvents: Dispatch<SetStateAction<MapEvent[]>>;
   eventsError: boolean;
   globalError: string | null;
+  isLoaded: boolean;
+  isLinkedEventMissing: boolean;
 };
 
 export function useMapBootstrapData({
   status,
   authToken,
   initialError,
+  linkedEventId = null,
+  onEventsRefreshed,
 }: UseMapBootstrapDataArgs): UseMapBootstrapDataResult {
   const [centerState, setCenterState] = useState<CenterState>({ center: WORLD_CENTER, zoom: WORLD_ZOOM });
   const [events, setEvents] = useState<MapEvent[]>([]);
   const [eventsError, setEventsError] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(initialError);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [isLinkedEventMissing, setIsLinkedEventMissing] = useState(false);
 
   useEffect(() => {
     setGlobalError(initialError);
   }, [initialError]);
+
+  useEffect(() => {
+    if (globalError) {
+      replaceSearchParams((params) => params.delete("error"));
+    }
+  }, [globalError]);
+
+  useRefreshWhenStale(() => {
+    if (status !== "authenticated" || !authToken) {
+      return;
+    }
+
+    fetchUserEvents(authToken)
+      .then((freshEvents) => {
+        setEvents(freshEvents);
+        onEventsRefreshed?.(freshEvents);
+      })
+      .catch(() => undefined);
+  });
 
   useEffect(() => {
     if (status !== "authenticated" || !authToken) {
@@ -62,10 +91,15 @@ export function useMapBootstrapData({
       if (eventsResult.status === "fulfilled") {
         setEvents(eventsResult.value);
         setEventsError(false);
+        setIsLinkedEventMissing(
+          linkedEventId !== null && !eventsResult.value.some((event) => event.id === linkedEventId),
+        );
       } else {
         setEvents([]);
         setEventsError(true);
       }
+
+      setIsLoaded(true);
     }
 
     void loadMapData();
@@ -73,7 +107,7 @@ export function useMapBootstrapData({
     return () => {
       isActive = false;
     };
-  }, [authToken, status]);
+  }, [authToken, linkedEventId, status]);
 
   return {
     centerState,
@@ -82,5 +116,7 @@ export function useMapBootstrapData({
     setEvents,
     eventsError,
     globalError,
+    isLoaded,
+    isLinkedEventMissing,
   };
 }

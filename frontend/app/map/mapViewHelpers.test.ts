@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeMapEvent } from "../../test/fixtures";
-import { formatShortAddress, groupEventsByDistance } from "./mapViewHelpers";
+import { formatShortAddress, getMarkerLabel, groupEventsByDistance } from "./mapViewHelpers";
 
 const METERS_PER_DEGREE_LATITUDE = 111_320;
 
@@ -39,5 +39,20 @@ describe("formatShortAddress", () => {
   it("returns null when there is nothing to show", () => {
     expect(formatShortAddress(null)).toBeNull();
     expect(formatShortAddress({})).toBeNull();
+  });
+});
+
+describe("getMarkerLabel", () => {
+  it("names the event, or counts and lists the events on a shared pin", () => {
+    const single = { id: "g1", lat: 50, lng: 30, events: [makeMapEvent({ name: "Lake Synevyr" })] };
+    const shared = {
+      id: "g2",
+      lat: 50,
+      lng: 30,
+      events: [makeMapEvent({ id: "1", name: "Jazz" }), makeMapEvent({ id: "2", name: "Cafe" })],
+    };
+
+    expect(getMarkerLabel(single)).toBe("Lake Synevyr");
+    expect(getMarkerLabel(shared)).toBe("2 events: Jazz, Cafe");
   });
 });

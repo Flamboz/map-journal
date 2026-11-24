@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { selectValidAttachments } from "../../lib/attachmentRules";
 import { useObjectUrls } from "../components/useObjectUrls";
 import { MediaThumbnail } from "../components/MediaThumbnail";
 import { AttachmentPreviewModal } from "./AttachmentPreviewModal";
@@ -15,12 +16,21 @@ export function AttachmentGrid({ files, onChange }: AttachmentGridProps) {
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [quickInputKey, setQuickInputKey] = useState(0);
+  const [rejectionMessage, setRejectionMessage] = useState<string | null>(null);
 
   const objectUrls = useObjectUrls(files);
 
+  function addFiles(newFiles: File[]) {
+    const selection = selectValidAttachments(newFiles);
+    setRejectionMessage(selection.rejectionMessage);
+    if (selection.accepted.length > 0) {
+      onChange([...files, ...selection.accepted]);
+    }
+  }
+
   function handleQuickUpload(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files || e.target.files.length === 0) return;
-    onChange([...files, ...Array.from(e.target.files)]);
+    addFiles(Array.from(e.target.files));
     setQuickInputKey((k) => k + 1);
   }
 
@@ -115,13 +125,19 @@ export function AttachmentGrid({ files, onChange }: AttachmentGridProps) {
         Quick upload
       </label>
 
+      {rejectionMessage && (
+        <p role="alert" className="mt-2 text-sm text-red-600">
+          {rejectionMessage}
+        </p>
+      )}
+
       {previewFile && (
         <AttachmentPreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
       )}
 
       {isUploadModalOpen && (
         <AttachmentUploadModal
-          onAdd={(newFiles) => onChange([...files, ...newFiles])}
+          onAdd={addFiles}
           onClose={() => setIsUploadModalOpen(false)}
         />
       )}

@@ -6,7 +6,7 @@ type UseMapPreviewNavigationResult = {
   selectedEventIndex: number;
   selectedGroup: MapEventGroup | null;
   clearSelection: () => void;
-  openGroup: (groupIndex: number) => void;
+  openGroup: (groupIndex: number, eventIndex?: number) => void;
   showNextEvent: () => void;
   showPreviousEvent: () => void;
 };
@@ -28,9 +28,9 @@ export function useMapPreviewNavigation(groupedEvents: MapEventGroup[]): UseMapP
     setSelectedEventIndex(0);
   }
 
-  function openGroup(groupIndex: number) {
+  function openGroup(groupIndex: number, eventIndex = 0) {
     setSelectedGroupIndex(groupIndex);
-    setSelectedEventIndex(0);
+    setSelectedEventIndex(eventIndex);
   }
 
   function showNextEvent() {

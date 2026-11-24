@@ -1,130 +1,171 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { MapEvent, PlaceSearchResult } from "../../lib/api";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { type EventSearchFilters, fetchUserEvents, type MapEvent, type PlaceSearchResult } from "../../lib/api";
 import { useAuthSession } from "../../lib/useAuthSession";
 import { useEventFieldOptions } from "../components/useEventFieldOptions";
 import { EventDraftForm } from "./EventDraftForm";
 import { EventPreviewModal } from "./EventPreviewModal";
 import { EventSearchFilterPanel } from "./EventSearchFilterPanel";
+import { upsertEvent } from "./eventSearchFilters";
 import { LeftSidebar } from "./LeftSidebar";
 import { MapCanvas } from "./MapCanvas";
-import { MAP_MAX_ZOOM, MOBILE_LAYOUT_MAX_WIDTH, PIN_GROUP_DISTANCE_METERS } from "./mapViewConstants";
-import { groupEventsByDistance } from "./mapViewHelpers";
+import type { FitBoundsRequest } from "./MapLeafletHelpers";
+import { FOCUSED_EVENT_ZOOM, MAP_MAX_ZOOM, PIN_GROUP_DISTANCE_METERS } from "./mapViewConstants";
+import { findEventPosition, groupEventsByDistance } from "./mapViewHelpers";
 import type { Coordinates } from "./mapViewTypes";
 import { MapViewDesktopLayout } from "./MapViewDesktopLayout";
 import { MapViewMobileLayout } from "./MapViewMobileLayout";
+import { SavedEventToast } from "./SavedEventToast";
 import { useCurrentLocation } from "./useCurrentLocation";
 import { useDraftPinState } from "./useDraftPinState";
+import { useEventDraftForm } from "./useEventDraftForm";
+import { useEventSearchState } from "./useEventSearchState";
+import { useSavedEventNotice } from "./useSavedEventNotice";
+import { useFocusEventRequest } from "./useFocusEventRequest";
 import { useMapBootstrapData } from "./useMapBootstrapData";
 import { useMapPreviewNavigation } from "./useMapPreviewNavigation";
+import { useMapViewport } from "./useMapViewport";
+import { useSaveMapPosition } from "./useSaveMapPosition";
 
 type MapViewProps = {
   initialError?: string | null;
+  focusEventId?: string | null;
 };
 
-export default function MapView({ initialError = null }: MapViewProps) {
+const MISSING_LINKED_EVENT_MESSAGE = "That event no longer exists or isn't shared with you.";
+
+export default function MapView({ initialError = null, focusEventId = null }: MapViewProps) {
   const { status, authToken } = useAuthSession();
   const { labelOptions, visitCompanyOptions } = useEventFieldOptions();
-  const { centerState, setCenterState, events, setEvents, eventsError, globalError } = useMapBootstrapData({
+  const search = useEventSearchState();
+  const { centerState, setCenterState, setEvents, events, eventsError, globalError, isLoaded, isLinkedEventMissing } =
+    useMapBootstrapData({
     status,
     authToken,
     initialError,
-  });
-
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth < MOBILE_LAYOUT_MAX_WIDTH);
-  const [isMobileDraftOpen, setIsMobileDraftOpen] = useState(false);
-  const sectionRef = useRef<HTMLElement>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isFullscreenSupported] = useState(() => document.fullscreenEnabled === true);
-  const [eventsVersion, setEventsVersion] = useState(0);
-  const isMobileLayout = isFullscreen || isMobileViewport;
-
-  const groupedEvents = useMemo(() => groupEventsByDistance(events, PIN_GROUP_DISTANCE_METERS), [events]);
-  const preview = useMapPreviewNavigation(groupedEvents);
-
-  const draft = useDraftPinState({
-    authToken,
-    onDraftOpened: preview.clearSelection,
-    onEventSaved: (savedEvent) => {
-      setEvents((previousEvents) =>
-        previousEvents.some((event) => event.id === savedEvent.id)
-          ? previousEvents.map((event) => (event.id === savedEvent.id ? savedEvent : event))
-          : [savedEvent, ...previousEvents],
-      );
+    linkedEventId: focusEventId,
+    onEventsRefreshed: (freshEvents) => {
+      search.refreshResults(freshEvents);
+      refreshMarkers();
     },
   });
 
-  useEffect(() => {
-    if (!globalError) {
-      return;
-    }
+  const sectionRef = useRef<HTMLElement>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isMobileDraftOpen, setIsMobileDraftOpen] = useState(false);
+  const [eventsVersion, setEventsVersion] = useState(0);
+  const draftForm = useEventDraftForm();
+  const savedNotice = useSavedEventNotice();
+  const [fitBoundsRequest, setFitBoundsRequest] = useState<FitBoundsRequest | null>(null);
+  const closeSidebar = useCallback(() => setIsSidebarOpen(false), [setIsSidebarOpen]);
+  const viewport = useMapViewport(sectionRef, closeSidebar);
+  const saveMapPositionLater = useSaveMapPosition(authToken, isLoaded);
+  const visibleEvents = search.activeSearch?.results ?? events;
 
-    const url = new URL(window.location.href);
-    if (url.searchParams.has("error")) {
-      url.searchParams.delete("error");
-      window.history.replaceState(null, "", url.toString());
-    }
-  }, [globalError]);
-
-  useEffect(() => {
-    function handleFullscreenChange() {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    }
-
-    function handleResize() {
-      setIsMobileViewport(window.innerWidth < MOBILE_LAYOUT_MAX_WIDTH);
-    }
-
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setIsSidebarOpen(false);
-      }
-    }
-
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    window.addEventListener("resize", handleResize);
-    window.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      window.removeEventListener("resize", handleResize);
-      window.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
-
-  function toggleFullscreen() {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => undefined);
-    } else {
-      sectionRef.current?.requestFullscreen().catch(() => undefined);
-    }
-  }
+  const groupedEvents = useMemo(
+    () => groupEventsByDistance(visibleEvents, PIN_GROUP_DISTANCE_METERS),
+    [visibleEvents],
+  );
+  const preview = useMapPreviewNavigation(groupedEvents);
 
   function centerOn(coords: Coordinates, zoom?: number) {
     setCenterState((previous) => ({ center: [coords.lat, coords.lng], zoom: zoom ?? previous.zoom }));
   }
 
-  function handleResultsLoaded(nextEvents: MapEvent[]) {
-    preview.clearSelection();
-    setEvents(nextEvents);
-    if (nextEvents.length > 0) {
-      setIsSidebarOpen(false);
+  function openEventAt(groupIndex: number, eventIndex: number, zoom?: number) {
+    const group = groupedEvents[groupIndex];
+    centerOn(group, zoom);
+    preview.openGroup(groupIndex, eventIndex);
+  }
+
+  const requestFocus = useFocusEventRequest({
+    linkedEventId: focusEventId,
+    isLoaded,
+    groupedEvents,
+    onFocus: (groupIndex, eventIndex) => openEventAt(groupIndex, eventIndex, FOCUSED_EVENT_ZOOM),
+  });
+
+  const draft = useDraftPinState({
+    authToken,
+    onDraftOpened: preview.clearSelection,
+    onEventSaved: (savedEvent) => {
+      setEvents((previousEvents) => upsertEvent(previousEvents, savedEvent));
+    },
+    onSaveCompleted: (savedEvent) => {
+      const filters = search.activeSearch?.filters;
+      setIsMobileDraftOpen(false);
+      if (!filters || !authToken) {
+        savedNotice.show(savedEvent, false);
+        return;
+      }
+
+      fetchUserEvents(authToken, filters)
+        .then((results) => {
+          search.applyResults(filters, results);
+          refreshMarkers();
+          savedNotice.show(savedEvent, !results.some((event) => event.id === savedEvent.id));
+        })
+        .catch(() => savedNotice.show(savedEvent, false));
+    },
+  });
+
+  function fitMapToEvents(eventsToShow: MapEvent[]) {
+    if (eventsToShow.length === 0) {
+      return;
     }
+
+    setFitBoundsRequest((previous) => ({
+      bounds: eventsToShow.map((event): [number, number] => [event.lat, event.lng]),
+      requestId: (previous?.requestId ?? 0) + 1,
+    }));
+  }
+
+  function refreshMarkers() {
+    preview.clearSelection();
+    setEventsVersion((version) => version + 1);
+  }
+
+  function handleSearchResults(filters: EventSearchFilters, results: MapEvent[]) {
+    search.applyResults(filters, results);
+    refreshMarkers();
+    fitMapToEvents(results);
+  }
+
+  function handleSearchCleared() {
+    search.clear();
+    refreshMarkers();
+  }
+
+  function handleShowSavedEvent() {
+    const notice = savedNotice.notice;
+    if (!notice) {
+      return;
+    }
+
+    const position = findEventPosition(groupedEvents, notice.event.id);
+    if (position) {
+      openEventAt(position.groupIndex, position.eventIndex, FOCUSED_EVENT_ZOOM);
+    } else {
+      requestFocus(notice.event.id);
+      search.clearAndResetPanel();
+      refreshMarkers();
+    }
+
+    savedNotice.dismiss();
   }
 
   function handleResultClick(event: MapEvent) {
-    centerOn(event);
-    const groupIndex = groupedEvents.findIndex((group) => group.events.some((groupEvent) => groupEvent.id === event.id));
-    if (groupIndex >= 0) {
-      preview.openGroup(groupIndex);
+    const position = findEventPosition(groupedEvents, event.id);
+    if (position) {
+      openEventAt(position.groupIndex, position.eventIndex);
     }
+
     setIsSidebarOpen(false);
   }
 
   function handleMapClick(coords: Coordinates) {
     draft.openDraftFromMapClick(coords);
-    setIsMobileDraftOpen(true);
   }
 
   function handlePlaceSelect(place: PlaceSearchResult) {
@@ -141,9 +182,8 @@ export default function MapView({ initialError = null }: MapViewProps) {
 
   function handleEventDeleted(deletedId: string) {
     setEvents((previous) => previous.filter((event) => event.id !== deletedId));
-    // bump version to force MarkerClusterGroup remount
-    setEventsVersion((version) => version + 1);
-    preview.clearSelection();
+    search.removeEvent(deletedId);
+    refreshMarkers();
   }
 
   const { isLocating, locationError, locate } = useCurrentLocation({
@@ -159,15 +199,18 @@ export default function MapView({ initialError = null }: MapViewProps) {
       groupedEvents={groupedEvents}
       draftPosition={draft.draftPosition}
       eventsVersion={eventsVersion}
+      fitBoundsRequest={fitBoundsRequest}
       eventsError={eventsError}
-      globalError={globalError}
-      isFullscreen={isFullscreen}
-      isFullscreenSupported={isFullscreenSupported}
+      globalError={globalError ?? (isLinkedEventMissing ? MISSING_LINKED_EVENT_MESSAGE : null)}
+      isFullscreen={viewport.isFullscreen}
+      isFullscreenSupported={viewport.isFullscreenSupported}
       isLocating={isLocating}
       locationError={locationError}
       onMapClick={handleMapClick}
+      onMapMoveEnd={saveMapPositionLater}
+      onShowAllEvents={() => fitMapToEvents(visibleEvents)}
       onOpenGroup={preview.openGroup}
-      onToggleFullscreen={toggleFullscreen}
+      onToggleFullscreen={viewport.toggleFullscreen}
       onLocate={locate}
     />
   );
@@ -175,10 +218,15 @@ export default function MapView({ initialError = null }: MapViewProps) {
   const sidebar = (
     <LeftSidebar>
       <EventSearchFilterPanel
+        key={search.panelKey}
         labelOptions={labelOptions}
         visitCompanyOptions={visitCompanyOptions}
-        results={events}
-        onResultsLoaded={handleResultsLoaded}
+        results={visibleEvents}
+        initialFilters={search.panelFilters}
+        shouldRunInitialSearch={search.activeSearch === null}
+        isFiltered={search.activeSearch !== null}
+        onSearchResults={handleSearchResults}
+        onSearchCleared={handleSearchCleared}
         onResultClick={handleResultClick}
       />
     </LeftSidebar>
@@ -187,6 +235,7 @@ export default function MapView({ initialError = null }: MapViewProps) {
   const draftPanel = (
     <EventDraftForm
       draft={draft}
+      form={draftForm}
       labelOptions={labelOptions}
       visitCompanyOptions={visitCompanyOptions}
       onCancel={handleCancelDraft}
@@ -196,21 +245,34 @@ export default function MapView({ initialError = null }: MapViewProps) {
 
   return (
     <section ref={sectionRef} className="h-screen-minus-topbar relative w-full overflow-hidden" aria-label="map-view">
-      {isMobileLayout ? (
+      {viewport.isMobileLayout ? (
         <MapViewMobileLayout
           mapCanvas={mapCanvas}
           sidebar={sidebar}
           draftPanel={draftPanel}
           hasDraft={draft.draftPosition !== null}
+          isDraftDirty={draftForm.formState.isDirty && draft.draftPosition !== null && !draft.hasCreatedEvent}
+          activeFilterCount={search.activeFilterCount}
           isSidebarOpen={isSidebarOpen}
           isDraftOpen={isMobileDraftOpen}
           onOpenSidebar={() => setIsSidebarOpen(true)}
-          onCloseSidebar={() => setIsSidebarOpen(false)}
+          onCloseSidebar={closeSidebar}
           onOpenDraft={() => setIsMobileDraftOpen(true)}
           onCloseDraft={() => setIsMobileDraftOpen(false)}
+          onDiscardDraft={handleCancelDraft}
         />
       ) : (
         <MapViewDesktopLayout mapCanvas={mapCanvas} sidebar={sidebar} draftPanel={draftPanel} />
+      )}
+
+      {savedNotice.notice && (
+        <SavedEventToast
+          key={savedNotice.notice.id}
+          eventName={savedNotice.notice.event.name}
+          isHiddenByFilters={savedNotice.notice.isHiddenByFilters}
+          onShow={handleShowSavedEvent}
+          onDismiss={savedNotice.dismiss}
+        />
       )}
 
       {preview.selectedGroup && (

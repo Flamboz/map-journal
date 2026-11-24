@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useRef, useState } from "react";
+import { type UseFormReturn, useWatch } from "react-hook-form";
 import type { PlaceSearchResult } from "../../lib/api";
-import { getTodayIsoDate } from "../../lib/dates";
-import { EMPTY_FORM_STATE, type EventFormState, eventFormSchema } from "../../lib/eventForm";
+import type { EventFormState } from "../../lib/eventForm";
 import {
   EventDateRangeFields,
   EventDescriptionField,
@@ -14,47 +12,65 @@ import {
   EventRatingField,
   EventVisitCompanyField,
 } from "../components/EventFormFields";
+import { DiscardChangesPrompt } from "../components/DiscardChangesPrompt";
 import { EventVisibilityFields } from "../components/EventVisibilityFields";
+import { PlaceSearchForm } from "../components/PlaceSearchForm";
+import { useUnsavedChangesWarning } from "../components/useUnsavedChangesWarning";
 import { AttachmentGrid } from "./AttachmentGrid";
+import type { Coordinates } from "./mapViewTypes";
 import type { DraftPinState } from "./useDraftPinState";
-import { usePlaceSearch } from "./usePlaceSearch";
+import { getNewDraftValues } from "./useEventDraftForm";
 
 type EventDraftFormProps = {
   draft: DraftPinState;
+  form: UseFormReturn<EventFormState>;
   labelOptions: string[];
   visitCompanyOptions: string[];
   onCancel: () => void;
   onPlaceSelect: (place: PlaceSearchResult) => void;
 };
 
-function getNewDraftValues(): EventFormState {
-  return { ...EMPTY_FORM_STATE, startDate: getTodayIsoDate() };
-}
-
-export function EventDraftForm({ draft, labelOptions, visitCompanyOptions, onCancel, onPlaceSelect }: EventDraftFormProps) {
-  const placeSearch = usePlaceSearch();
-  const form = useForm<EventFormState>({
-    resolver: zodResolver(eventFormSchema),
-    defaultValues: getNewDraftValues(),
-  });
+export function EventDraftForm({
+  draft,
+  form,
+  labelOptions,
+  visitCompanyOptions,
+  onCancel,
+  onPlaceSelect,
+}: EventDraftFormProps) {
   const { reset, control } = form;
   const photos = useWatch({ control, name: "photos" });
-  const { clear: clearPlaceSearch } = placeSearch;
   const { draftPosition, isSaving, saveStatus, hasCreatedEvent } = draft;
+  const [discardPromptPosition, setDiscardPromptPosition] = useState<Coordinates | null>(null);
+  const isConfirmingDiscard = discardPromptPosition !== null && discardPromptPosition === draftPosition;
+  const hasUnsavedChanges = form.formState.isDirty && draftPosition !== null && !hasCreatedEvent;
+
+  useUnsavedChangesWarning(hasUnsavedChanges);
 
   const previousDraftPositionRef = useRef(draftPosition);
   useEffect(() => {
-    if (!previousDraftPositionRef.current && draftPosition) {
+    const hadDraft = previousDraftPositionRef.current !== null;
+    const hasDraft = draftPosition !== null;
+    if (hadDraft !== hasDraft) {
       reset(getNewDraftValues());
-      clearPlaceSearch();
     }
 
     previousDraftPositionRef.current = draftPosition;
-  }, [clearPlaceSearch, draftPosition, reset]);
+  }, [draftPosition, reset]);
 
-  function handleCancel() {
+  function discardDraft() {
+    setDiscardPromptPosition(null);
     reset(getNewDraftValues());
     onCancel();
+  }
+
+  function handleCancel() {
+    if (hasUnsavedChanges) {
+      setDiscardPromptPosition(draftPosition);
+      return;
+    }
+
+    discardDraft();
   }
 
   const saveButtonLabel = saveStatus?.phase === "uploading" ? "Uploading..." : isSaving ? "Creating..." : "Save Event";
@@ -71,53 +87,16 @@ export function EventDraftForm({ draft, labelOptions, visitCompanyOptions, onCan
           : "Click on the map or search a place to start."}
       </p>
 
-      <form className="mt-3" onSubmit={placeSearch.search}>
-        <div className="relative">
-          <div className="flex gap-2">
-            <input
-              id="event-panel-place-search"
-              name="event-panel-place-search"
-              type="text"
-              value={placeSearch.query}
-              onChange={(changeEvent) => placeSearch.changeQuery(changeEvent.target.value)}
-              placeholder="City, address, or landmark..."
-              className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
-              aria-label="Search place in event form"
-            />
-            <button
-              type="submit"
-              className="rounded-[var(--radius-md)] bg-[color:var(--topbar-bg)] px-4 py-2 text-sm font-semibold text-[color:var(--topbar-text)] transition hover:translate-y-[-1px] hover:bg-[color:var(--topbar-ctrl-hover)] disabled:opacity-60 pointer-coarse:min-h-11"
-              disabled={placeSearch.isSearching}
-            >
-              {placeSearch.isSearching ? "..." : "Go"}
-            </button>
-          </div>
-
-          {placeSearch.results.length > 0 && (
-            <ul
-              className="absolute left-0 right-0 z-20 mt-2 max-h-44 space-y-2 overflow-y-auto rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] p-2 shadow-[var(--shadow-soft)]"
-              aria-label="Event form place search results"
-            >
-              {placeSearch.results.map((place, placeIndex) => (
-                <li key={`${place.displayName}-${place.lat}-${place.lng}-${placeIndex}`}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onPlaceSelect(place);
-                      placeSearch.clearResults();
-                    }}
-                    className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-left text-sm text-slate-900 transition hover:bg-[color:var(--paper-muted)]"
-                  >
-                    {place.displayName}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </form>
-
-      {placeSearch.message && <p className="mt-2 text-sm text-red-600">{placeSearch.message}</p>}
+      <PlaceSearchForm
+        key={draftPosition ? "draft" : "idle"}
+        className="mt-3"
+        inputId="event-panel-place-search"
+        inputLabel="Search place in event form"
+        resultsLabel="Event form place search results"
+        placeholder="City, address, or landmark..."
+        submitLabel="Go"
+        onSelect={onPlaceSelect}
+      />
 
       {draftPosition && (
         <form className="mt-3 space-y-3" onSubmit={submit}>
@@ -162,8 +141,18 @@ export function EventDraftForm({ draft, labelOptions, visitCompanyOptions, onCan
         </div>
       )}
 
-      {draftPosition && (
-        <div className="mt-4 flex justify-end gap-2 border-t border-[color:var(--border-soft)] pt-3">
+      {draftPosition && isConfirmingDiscard && (
+        <div className="sticky -bottom-4 -mx-4 -mb-4 mt-4 rounded-b-[var(--radius-lg)] border-t border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-3">
+          <DiscardChangesPrompt
+            message="Discard this draft?"
+            onKeepEditing={() => setDiscardPromptPosition(null)}
+            onDiscard={discardDraft}
+          />
+        </div>
+      )}
+
+      {draftPosition && !isConfirmingDiscard && (
+        <div className="sticky -bottom-4 -mx-4 -mb-4 mt-4 flex justify-end gap-2 rounded-b-[var(--radius-lg)] border-t border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-3">
           <button
             type="button"
             onClick={handleCancel}

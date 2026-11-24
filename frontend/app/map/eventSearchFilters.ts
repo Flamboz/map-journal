@@ -1,0 +1,51 @@
+import type { EventSearchFilters, MapEvent } from "../../lib/api";
+
+const FILTER_PARAMS: ReadonlyArray<[string, (filters: EventSearchFilters) => string | undefined]> = [
+  ["q", (filters) => filters.search],
+  ["from", (filters) => filters.dateFrom],
+  ["to", (filters) => filters.dateTo],
+  ["labels", (filters) => filters.labels?.join(",")],
+  ["company", (filters) => filters.visitCompany],
+];
+
+export function countActiveSearchFilters(filters: EventSearchFilters): number {
+  return (
+    (filters.search ? 1 : 0) +
+    (filters.dateFrom || filters.dateTo ? 1 : 0) +
+    (filters.labels?.length ?? 0) +
+    (filters.visitCompany ? 1 : 0)
+  );
+}
+
+export function hasActiveSearchFilters(filters: EventSearchFilters): boolean {
+  return countActiveSearchFilters(filters) > 0;
+}
+
+export function upsertEvent(events: MapEvent[], savedEvent: MapEvent): MapEvent[] {
+  return events.some((event) => event.id === savedEvent.id)
+    ? events.map((event) => (event.id === savedEvent.id ? savedEvent : event))
+    : [savedEvent, ...events];
+}
+
+export function readSearchFiltersFromUrl(searchParams: URLSearchParams): EventSearchFilters {
+  const labels = searchParams.get("labels")?.split(",").filter(Boolean) ?? [];
+
+  return {
+    search: searchParams.get("q") || undefined,
+    dateFrom: searchParams.get("from") || undefined,
+    dateTo: searchParams.get("to") || undefined,
+    labels: labels.length > 0 ? labels : undefined,
+    visitCompany: searchParams.get("company") || undefined,
+  };
+}
+
+export function writeSearchFiltersToUrl(searchParams: URLSearchParams, filters: EventSearchFilters | null) {
+  for (const [name, readValue] of FILTER_PARAMS) {
+    const value = filters ? readValue(filters) : undefined;
+    if (value) {
+      searchParams.set(name, value);
+    } else {
+      searchParams.delete(name);
+    }
+  }
+}

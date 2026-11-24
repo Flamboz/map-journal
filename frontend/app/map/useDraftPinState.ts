@@ -8,6 +8,7 @@ import type { Coordinates, DraftSaveStatus } from "./mapViewTypes";
 type UseDraftPinStateArgs = {
   authToken: string | null;
   onEventSaved: (event: MapEvent) => void;
+  onSaveCompleted?: (event: MapEvent) => void;
   onDraftOpened?: () => void;
 };
 
@@ -28,6 +29,7 @@ export type DraftPinState = {
 export function useDraftPinState({
   authToken,
   onEventSaved,
+  onSaveCompleted,
   onDraftOpened,
 }: UseDraftPinStateArgs): DraftPinState {
   const [draftPosition, setDraftPosition] = useState<Coordinates | null>(null);
@@ -94,12 +96,15 @@ export function useDraftPinState({
       onEventSaved(createdEvent);
 
       if (formState.photos.length === 0) {
+        onSaveCompleted?.(createdEvent);
         resetDraftState();
         return;
       }
 
       const totalFiles = formState.photos.length;
+      const savedEvent = createdEvent;
       let uploadedPhotos = createdEvent.photos;
+      const failedUploads: string[] = [];
 
       for (const [fileIndex, file] of formState.photos.entries()) {
         const completedFiles = fileIndex;
@@ -113,35 +118,39 @@ export function useDraftPinState({
           progressPercent: Math.round((completedFiles / totalFiles) * 100),
         });
 
-        const nextPhotos = await uploadEventPhotos(authToken, createdEvent.id, [file], ({ loaded, total }) => {
-          const currentFileProgress = total > 0 ? loaded / total : 0;
-          const overallProgress = ((completedFiles + currentFileProgress) / totalFiles) * 100;
+        try {
+          const nextPhotos = await uploadEventPhotos(authToken, savedEvent.id, [file], ({ loaded, total }) => {
+            const currentFileProgress = total > 0 ? loaded / total : 0;
+            const overallProgress = ((completedFiles + currentFileProgress) / totalFiles) * 100;
 
-          setSaveStatus({
-            phase: "uploading",
-            totalFiles,
-            completedFiles,
-            currentFileName,
-            progressPercent: Math.max(0, Math.min(100, Math.round(overallProgress))),
+            setSaveStatus({
+              phase: "uploading",
+              totalFiles,
+              completedFiles,
+              currentFileName,
+              progressPercent: Math.max(0, Math.min(100, Math.round(overallProgress))),
+            });
           });
-        });
 
-        uploadedPhotos = [...uploadedPhotos, ...nextPhotos];
-        onEventSaved({
-          ...createdEvent,
-          photos: uploadedPhotos,
-        });
+          uploadedPhotos = [...uploadedPhotos, ...nextPhotos];
+          onEventSaved({ ...savedEvent, photos: uploadedPhotos });
+        } catch (uploadError) {
+          failedUploads.push(`${currentFileName} couldn't be uploaded: ${getApiErrorMessage(uploadError, "The upload failed.")}`);
+        }
       }
 
-      resetDraftState();
-    } catch (error) {
-      setSaveStatus(null);
-
-      if (createdEvent) {
-        setSaveError("Event created, but attachment upload failed. You can add attachments later from the event page.");
+      if (failedUploads.length > 0) {
+        setSaveStatus(null);
+        setSaveError(
+          `Event created, but ${failedUploads.join(" ")} You can add attachments later from the event page.`,
+        );
         return;
       }
 
+      onSaveCompleted?.({ ...savedEvent, photos: uploadedPhotos });
+      resetDraftState();
+    } catch (error) {
+      setSaveStatus(null);
       setSaveError(getApiErrorMessage(error, "Unable to save event. Please try again."));
     } finally {
       setIsSaving(false);

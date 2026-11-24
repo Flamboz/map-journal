@@ -15,6 +15,7 @@ import {
 import type { ReactNode } from "react";
 
 const mockSetView = vi.fn();
+const mockFitBounds = vi.fn();
 let clickHandlers: { click?: (event: { latlng: { lat: number; lng: number } }) => void } = {};
 
 vi.mock("next-auth/react", () => ({
@@ -46,7 +47,7 @@ vi.mock("react-leaflet", () => ({
       {position.join(",")}
     </button>
   ),
-  useMap: () => ({ setView: mockSetView }),
+  useMap: () => ({ setView: mockSetView, fitBounds: mockFitBounds }),
   useMapEvents: (handlers: { click?: (event: { latlng: { lat: number; lng: number } }) => void }) => {
     clickHandlers = handlers;
   },
@@ -59,6 +60,7 @@ vi.mock("react-leaflet-cluster", () => ({
 describe("MapView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/");
     clickHandlers = {};
     vi.mocked(useSession).mockReturnValue({
       status: "authenticated",
@@ -130,9 +132,9 @@ describe("MapView", () => {
     const marker = await screen.findByTestId("marker");
     fireEvent.click(marker);
 
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("River Walk")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View full →" })).toBeInTheDocument();
+    const preview = within(await screen.findByRole("dialog"));
+    expect(preview.getByText("River Walk")).toBeInTheDocument();
+    expect(preview.getByRole("link", { name: "View full →" })).toBeInTheDocument();
   });
 
   it("groups events within 20m into one marker", async () => {
@@ -235,15 +237,16 @@ describe("MapView", () => {
     const marker = await screen.findByTestId("marker");
     fireEvent.click(marker);
 
-    expect(await screen.findByText("First Grouped")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous event" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next event" })).toBeInTheDocument();
+    const preview = within(await screen.findByRole("dialog"));
+    expect(await preview.findByText("First Grouped")).toBeInTheDocument();
+    expect(preview.getByRole("button", { name: "Previous event" })).toBeInTheDocument();
+    expect(preview.getByRole("button", { name: "Next event" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Next event" }));
-    expect(await screen.findByText("Second Grouped")).toBeInTheDocument();
+    fireEvent.click(preview.getByRole("button", { name: "Next event" }));
+    expect(await preview.findByText("Second Grouped")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Previous event" }));
-    expect(await screen.findByText("First Grouped")).toBeInTheDocument();
+    fireEvent.click(preview.getByRole("button", { name: "Previous event" }));
+    expect(await preview.findByText("First Grouped")).toBeInTheDocument();
   });
 
   it("renders date range, 10-star rating and preview photo", async () => {
@@ -275,7 +278,7 @@ describe("MapView", () => {
     const marker = await screen.findByTestId("marker");
     fireEvent.click(marker);
 
-    expect(await screen.findByText("01/03/2026 – 03/03/2026")).toBeInTheDocument();
+    expect(await within(await screen.findByRole("dialog")).findByText("1 Mar 2026 – 3 Mar 2026")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Event rating: 7 out of 10" })).toHaveTextContent("★★★★★★★☆☆☆");
 
     const image = screen.getByAltText("Gallery Day attachment 1") as HTMLImageElement;
@@ -311,7 +314,7 @@ describe("MapView", () => {
     const marker = await screen.findByTestId("marker");
     fireEvent.click(marker);
 
-    expect(await screen.findByText("No Rating Event")).toBeInTheDocument();
+    expect(await within(await screen.findByRole("dialog")).findByText("No Rating Event")).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /Event rating/ })).not.toBeInTheDocument();
   });
 
@@ -515,5 +518,119 @@ describe("MapView", () => {
     const previewDialog = await screen.findByRole("dialog");
     expect(previewDialog).toBeInTheDocument();
     expect(within(previewDialog).getByText("Cafe Morning")).toBeInTheDocument();
+  });
+
+  it("keeps results listed after a search and brings every pin back on Clear all", async () => {
+    const cafe = makeMapEvent({ id: "00000000-0000-4000-8000-000000000071", name: "Cafe", labels: ["Cafe"] });
+    const lake = makeMapEvent({ id: "00000000-0000-4000-8000-000000000072", name: "Lake", lat: 48.6, lng: 23.7 });
+    vi.mocked(fetchUserEvents).mockResolvedValueOnce([cafe, lake]).mockResolvedValueOnce([cafe]);
+
+    render(<MapView />);
+
+    await waitFor(() => expect(screen.getAllByTestId("marker")).toHaveLength(2));
+    expect(screen.getByText("All events (2)")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Cafe" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(await screen.findByText("Matching events (1)")).toBeInTheDocument();
+    expect(screen.getAllByTestId("marker")).toHaveLength(1);
+    expect(mockFitBounds).toHaveBeenCalledWith([[cafe.lat, cafe.lng]], expect.any(Object));
+    expect(window.location.search).toBe("?q=Cafe");
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+
+    expect(await screen.findByText("All events (2)")).toBeInTheDocument();
+    expect(screen.getAllByTestId("marker")).toHaveLength(2);
+    expect(window.location.search).toBe("");
+  });
+
+  it("restores and runs the search saved in the URL", async () => {
+    window.history.replaceState(null, "", "/?labels=Cafe&company=Solo");
+    vi.mocked(fetchAllowedLabels).mockResolvedValue(["Cafe", "Lake"]);
+
+    render(<MapView />);
+
+    await waitFor(() =>
+      expect(fetchUserEvents).toHaveBeenCalledWith("token-1", {
+        search: undefined,
+        dateFrom: undefined,
+        dateTo: undefined,
+        labels: ["Cafe"],
+        visitCompany: "Solo",
+      }),
+    );
+    expect(await screen.findByRole("button", { name: "Cafe" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("asks before discarding a draft with typed changes", async () => {
+    render(<MapView />);
+    await waitFor(() => expect(fetchUserEvents).toHaveBeenCalled());
+
+    act(() => {
+      clickHandlers.click?.({ latlng: { lat: 49.84, lng: 24.03 } });
+    });
+
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Half-written" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("alertdialog", { name: "Discard this draft?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.getByLabelText("Name")).toHaveValue("Half-written");
+  });
+
+  it("drops a pin on a phone instead of opening the new-event drawer", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    render(<MapView />);
+    await waitFor(() => expect(fetchUserEvents).toHaveBeenCalled());
+
+    act(() => {
+      clickHandlers.click?.({ latlng: { lat: 49.84, lng: 24.03 } });
+    });
+
+    expect(await screen.findByRole("button", { name: "Add event here" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "New event", hidden: true })).toHaveAttribute("inert");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove pin" }));
+    expect(screen.queryByRole("button", { name: "Add event here" })).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens the preview of the event named in the link", async () => {
+    vi.mocked(fetchUserEvents).mockResolvedValue([
+      makeMapEvent({ id: "00000000-0000-4000-8000-000000000081", name: "Linked Event", lat: 48.36, lng: 24.4 }),
+    ]);
+
+    render(<MapView focusEventId="00000000-0000-4000-8000-000000000081" />);
+
+    expect(await within(await screen.findByRole("dialog")).findByText("Linked Event")).toBeInTheDocument();
+    expect(mockSetView).toHaveBeenLastCalledWith([48.36, 24.4], 16);
+  });
+
+  it("keeps the current search and a typed draft when the layout switches", async () => {
+    const cafe = makeMapEvent({ id: "00000000-0000-4000-8000-000000000091", name: "Cafe", labels: ["Cafe"] });
+    vi.mocked(fetchUserEvents).mockResolvedValueOnce([cafe]).mockResolvedValueOnce([cafe]);
+    render(<MapView />);
+    await waitFor(() => expect(fetchUserEvents).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Cafe" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("Matching events (1)")).toBeInTheDocument();
+
+    act(() => {
+      clickHandlers.click?.({ latlng: { lat: 49.84, lng: 24.03 } });
+    });
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Half-written" } });
+
+    act(() => {
+      vi.stubGlobal("innerWidth", 390);
+      window.dispatchEvent(new Event("resize"));
+    });
+
+    expect(await screen.findByRole("button", { name: "Continue draft" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Name", { selector: "input" })).toHaveValue("Half-written");
+    expect(screen.getByLabelText("Text")).toHaveValue("Cafe");
+    expect(fetchUserEvents).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
   });
 });

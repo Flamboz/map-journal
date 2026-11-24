@@ -17,9 +17,7 @@ export function EventPreviewMedia({ photos, eventName }: EventPreviewMediaProps)
 
   if (!currentPhoto) {
     return (
-      <div className="relative h-48 overflow-hidden bg-black sm:h-56">
-        <div className="flex h-full w-full items-center justify-center text-sm text-gray-500">No attachments</div>
-      </div>
+      <p className="border-b border-[color:var(--border-soft)] px-5 py-3 text-sm text-slate-500">No attachments</p>
     );
   }
 

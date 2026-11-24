@@ -6,9 +6,12 @@ export function getTodayIsoDate(): string {
   return `${today.getFullYear()}-${month}-${day}`;
 }
 
+const MONTH_ABBREVIATIONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 function formatIsoDateToDayMonthYear(isoDate: string): string {
   const [year, month, day] = isoDate.split("-");
-  return year && month && day ? `${day}/${month}/${year}` : isoDate;
+  const monthName = MONTH_ABBREVIATIONS[Number(month) - 1];
+  return year && monthName && day ? `${Number(day)} ${monthName} ${year}` : isoDate;
 }
 
 export function formatEventDateRange(startDate: string | null, endDate: string | null): string {

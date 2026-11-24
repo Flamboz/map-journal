@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeMapEvent } from "../../test/fixtures";
 import { createEvent, fetchReverseGeocodeAddress, uploadEventPhotos } from "../../lib/api";
+import { ApiClientError } from "../../lib/api/errors";
 import { useDraftPinState } from "./useDraftPinState";
 import type { EventFormState } from "../../lib/eventForm";
 
@@ -151,7 +152,55 @@ describe("useDraftPinState", () => {
     expect(onEventSaved).toHaveBeenCalledWith(expect.objectContaining({ id: "550e8400-e29b-41d4-a716-446655440001" }));
     expect(result.current.hasCreatedEvent).toBe(true);
     expect(result.current.saveError).toBe(
-      "Event created, but attachment upload failed. You can add attachments later from the event page.",
+      "Event created, but photo.png couldn't be uploaded: The upload failed. You can add attachments later from the event page.",
+    );
+  });
+
+  it("shows the server's reason when an attachment is rejected", async () => {
+    vi.mocked(createEvent).mockResolvedValue(makeMapEvent({ id: "550e8400-e29b-41d4-a716-446655440002", photos: [] }));
+    vi.mocked(uploadEventPhotos).mockRejectedValue(
+      new ApiClientError("EVENT_PHOTOS_UPLOAD_FAILED", {
+        status: 413,
+        serverMessage: "Each attachment must be 25 MB or smaller, with at most 20 per upload.",
+      }),
+    );
+
+    const { result } = renderHook(() => useDraftPinState({ authToken: "token-1", onEventSaved: vi.fn() }));
+
+    act(() => {
+      result.current.openDraftFromMapClick({ lat: 50.45, lng: 30.52 });
+    });
+
+    await act(async () => {
+      await result.current.saveDraftEvent(formState);
+    });
+
+    expect(result.current.saveError).toContain(
+      "photo.png couldn't be uploaded: Each attachment must be 25 MB or smaller, with at most 20 per upload.",
+    );
+  });
+
+  it("keeps uploading the remaining attachments after one fails", async () => {
+    const files = ["a.jpg", "b.jpg", "c.jpg"].map((name) => new File(["img"], name, { type: "image/jpeg" }));
+    vi.mocked(createEvent).mockResolvedValue(makeMapEvent({ id: "550e8400-e29b-41d4-a716-446655440003", photos: [] }));
+    vi.mocked(uploadEventPhotos)
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce([]);
+
+    const { result } = renderHook(() => useDraftPinState({ authToken: "token-1", onEventSaved: vi.fn() }));
+
+    act(() => {
+      result.current.openDraftFromMapClick({ lat: 50.45, lng: 30.52 });
+    });
+
+    await act(async () => {
+      await result.current.saveDraftEvent({ ...formState, photos: files });
+    });
+
+    expect(uploadEventPhotos).toHaveBeenCalledTimes(3);
+    expect(result.current.saveError).toBe(
+      "Event created, but b.jpg couldn't be uploaded: The upload failed. You can add attachments later from the event page.",
     );
   });
 });
