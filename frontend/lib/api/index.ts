@@ -18,6 +18,7 @@ export {
   fetchLastMapPosition,
   fetchUserEvents,
   lookupShareableUserEmail,
+  saveMapPosition,
   updateEvent,
 } from "./events";
 

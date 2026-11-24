@@ -91,4 +91,6 @@ export type UpdateEventInput = {
   sharedWithEmails: string[];
   photoIdsToDelete?: string[];
   previewPhotoId?: string;
+  lat?: number;
+  lng?: number;
 };

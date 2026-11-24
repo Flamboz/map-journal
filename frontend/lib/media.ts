@@ -1,4 +1,4 @@
-const VIDEO_FILE_EXTENSIONS = new Set(["mp4", "webm", "mov", "m4v", "ogg"]);
+export const VIDEO_FILE_EXTENSIONS: ReadonlySet<string> = new Set(["mp4", "webm", "mov", "m4v", "ogg"]);
 
 export function isVideoMedia(media: { url: string }): boolean {
   const extension = media.url.split(/[?#]/)[0].split(".").pop()?.toLowerCase() ?? "";

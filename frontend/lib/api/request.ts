@@ -10,7 +10,7 @@ type RequestOptions<TSchema extends z.ZodType> = {
   path: string;
   errorCode: ApiErrorCode;
   schema: TSchema;
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   authToken?: string;
   query?: ApiQuery;
   jsonBody?: unknown;

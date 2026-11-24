@@ -29,6 +29,17 @@ export async function fetchLastMapPosition(authToken: string): Promise<LastMapPo
   return data.lastMapPosition;
 }
 
+export async function saveMapPosition(authToken: string, position: LastMapPosition): Promise<void> {
+  await requestJson({
+    path: "/map-position",
+    method: "PUT",
+    authToken,
+    jsonBody: position,
+    errorCode: "MAP_POSITION_SAVE_FAILED",
+    schema: z.unknown(),
+  });
+}
+
 export async function fetchUserEvents(authToken: string, filters?: EventSearchFilters): Promise<MapEvent[]> {
   const data = await requestJson({
     path: "/events",
