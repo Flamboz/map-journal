@@ -9,6 +9,7 @@ import {
   selectAccessibleEventPositionsInBox,
   selectAccessibleEvents,
   updateEventFields,
+  updateEventLocation,
 } from "../db/queries/eventQueries";
 import { upsertMapPosition } from "../db/queries/mapPositionQueries";
 import { deletePhotos, resequencePhotoSortOrder, selectPhotosForEvent, selectPhotosForEvents } from "../db/queries/photoQueries";
@@ -61,9 +62,12 @@ export type UpdateEventInput = EventFieldsInput &
     eventId: string;
     photoIdsToDelete?: string[];
     previewPhotoId?: string | null;
+    lat?: number;
+    lng?: number;
   };
 
 const EVENT_NOT_FOUND = failure(404, "EVENT_NOT_FOUND", "Event not found.");
+const INVALID_COORDINATES = failure(400, "INVALID_COORDINATES", "Valid coordinates are required.");
 
 async function toEventDtos(events: EventRow[]): Promise<EventDto[]> {
   const eventIds = events.map((event) => event.id);
@@ -125,7 +129,7 @@ export async function getEventByIdForUser(eventId: string, userId: number): Prom
 
 export async function createEventForUser(input: CreateEventInput): Promise<ServiceResult<EventDto>> {
   if (!isValidLatitude(input.lat) || !isValidLongitude(input.lng)) {
-    return failure(400, "INVALID_COORDINATES", "Valid coordinates are required.");
+    return INVALID_COORDINATES;
   }
 
   const fieldsResult = resolveEventFields(input, null);
@@ -186,13 +190,24 @@ export async function updateEventForUser(input: UpdateEventInput): Promise<Servi
     return photoOrderResult;
   }
 
+  const locationResult = await resolveLocationChange(input, existingEvent);
+  if (!locationResult.ok) {
+    return locationResult;
+  }
+
+  const newLocation = locationResult.value;
   const { photosToDelete, orderedPhotoIds } = photoOrderResult.value;
   await withTransaction(async () => {
     await updateEventFields(input.eventId, fieldsResult.value);
+    if (newLocation) {
+      await updateEventLocation(input.eventId, newLocation);
+    }
     await replaceEventShares(input.eventId, sharingResult.value.recipientUserIds);
     await deletePhotos(input.eventId, photosToDelete.map((photo) => photo.id));
     await resequencePhotoSortOrder(orderedPhotoIds);
-    await upsertMapPosition(input.userId, { lat: existingEvent.lat, lng: existingEvent.lng, zoom: DEFAULT_PIN_ZOOM });
+    if (newLocation) {
+      await upsertMapPosition(input.userId, { lat: newLocation.lat, lng: newLocation.lng, zoom: DEFAULT_PIN_ZOOM });
+    }
   });
 
   for (const photo of photosToDelete) {
@@ -202,6 +217,26 @@ export async function updateEventForUser(input: UpdateEventInput): Promise<Servi
 
   const event = await loadEventDto(input.eventId, input.userId);
   return event ? success(event) : EVENT_NOT_FOUND;
+}
+
+async function resolveLocationChange(
+  input: UpdateEventInput,
+  existingEvent: { lat: number; lng: number },
+): Promise<ServiceResult<{ lat: number; lng: number; city: string } | null>> {
+  if (input.lat === undefined && input.lng === undefined) {
+    return success(null);
+  }
+
+  if (input.lat === undefined || input.lng === undefined || !isValidLatitude(input.lat) || !isValidLongitude(input.lng)) {
+    return INVALID_COORDINATES;
+  }
+
+  if (input.lat === existingEvent.lat && input.lng === existingEvent.lng) {
+    return success(null);
+  }
+
+  const city = await reverseGeocodeCity(input.lat, input.lng);
+  return success({ lat: input.lat, lng: input.lng, city });
 }
 
 async function resolvePhotoChanges(input: UpdateEventInput) {

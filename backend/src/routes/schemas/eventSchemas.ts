@@ -33,6 +33,8 @@ export const updateEventSchema = {
       ...eventFieldProperties,
       photoIdsToDelete: { type: "array", items: { type: "string" } },
       previewPhotoId: { anyOf: [{ type: "string" }, { type: "null" }] },
+      lat: { type: "number" },
+      lng: { type: "number" },
     },
   },
 } as const;

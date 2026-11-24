@@ -150,6 +150,13 @@ export async function updateEventFields(eventId: string, fields: EventFields): P
   );
 }
 
+export async function updateEventLocation(
+  eventId: string,
+  location: { lat: number; lng: number; city: string },
+): Promise<void> {
+  await run("UPDATE events SET lat = ?, lng = ?, city = ? WHERE id = ?", [location.lat, location.lng, location.city, eventId]);
+}
+
 export async function deleteEventRows(eventId: string): Promise<void> {
   await run("DELETE FROM event_shares WHERE event_id = ?", [eventId]);
   await run("DELETE FROM event_photos WHERE event_id = ?", [eventId]);

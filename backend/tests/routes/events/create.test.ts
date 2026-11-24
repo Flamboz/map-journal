@@ -123,6 +123,8 @@ describe("create event route", () => {
     for (const overrides of [
       { lat: 999 },
       { lng: -181 },
+      { lat: null },
+      { lng: "" },
       { startDate: "not-a-date" },
       { startDate: "2026-03-10", endDate: "2026-03-01" },
       { name: "x".repeat(201) },

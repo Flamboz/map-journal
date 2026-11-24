@@ -91,4 +91,44 @@ describe("map position route", () => {
     expect(response.statusCode).toBe(401);
     expect(response.json().error).toBe("UNAUTHORIZED");
   });
+
+  it("saves where the user left the map", async () => {
+    const { authHeaders } = await registerUser(context, "map-save@example.com");
+
+    const saveResponse = await context.app.inject({
+      method: "PUT",
+      url: "/map-position",
+      headers: authHeaders,
+      payload: { lat: 48.45, lng: 24.55, zoom: 12 },
+    });
+    const readResponse = await context.app.inject({ method: "GET", url: "/map-position", headers: authHeaders });
+
+    expect(saveResponse.statusCode).toBe(200);
+    expect(readResponse.json().lastMapPosition).toEqual({ lat: 48.45, lng: 24.55, zoom: 12 });
+  });
+
+  it("rejects an invalid map position", async () => {
+    const { authHeaders } = await registerUser(context, "map-save-invalid@example.com");
+
+    for (const payload of [{ lat: 91, lng: 0, zoom: 5 }, { lat: 0, lng: 0, zoom: 30 }, { lat: 0, lng: 0, zoom: 2.5 }, { lat: null, lng: 0, zoom: 5 }]) {
+      const response = await context.app.inject({ method: "PUT", url: "/map-position", headers: authHeaders, payload });
+      expect(response.statusCode, JSON.stringify(payload)).toBe(400);
+    }
+  });
+
+  it("keeps the saved map position when an event's details are edited", async () => {
+    const { userId, authHeaders } = await registerUser(context, "map-keep@example.com");
+    const eventId = await createEvent(context.run, { userId, title: "Far away", lat: 34.05, lng: -118.24 });
+    await context.app.inject({
+      method: "PUT",
+      url: "/map-position",
+      headers: authHeaders,
+      payload: { lat: 48.45, lng: 24.55, zoom: 12 },
+    });
+
+    await context.app.inject({ method: "PATCH", url: `/events/${eventId}`, headers: authHeaders, payload: { name: "Renamed" } });
+    const readResponse = await context.app.inject({ method: "GET", url: "/map-position", headers: authHeaders });
+
+    expect(readResponse.json().lastMapPosition).toEqual({ lat: 48.45, lng: 24.55, zoom: 12 });
+  });
 });

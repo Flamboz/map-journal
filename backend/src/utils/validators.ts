@@ -18,6 +18,10 @@ export function parseUuid(value: unknown): string | null {
   return typeof value === "string" && UUID_REGEX.test(value) ? value : null;
 }
 
+export function isValidZoom(value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value <= 22;
+}
+
 export function parseRating(value: unknown): number | null | undefined {
   if (value === undefined || value === null || value === "") {
     return null;

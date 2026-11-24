@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "crypto";
 import { createTestAppContext, TestAppContext } from "../../utils/testApp";
 import { createEvent } from "../../utils/factories";
@@ -89,6 +89,43 @@ describe("update event route", () => {
       { startDate: "2026-02-30" },
       { name: "x".repeat(201) },
       { description: "x".repeat(5001) },
+    ]) {
+      const response = await context.app.inject({ method: "PATCH", url: `/events/${eventId}`, headers: authHeaders, payload });
+      expect(response.statusCode, JSON.stringify(payload)).toBe(400);
+    }
+  });
+
+  it("moves an event to new coordinates and stores the new city", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ address: { city: "Kyiv", country: "Ukraine" }, display_name: "Kyiv, Ukraine" })),
+    );
+    const { userId, authHeaders } = await registerUser(context, "event-update-move@example.com");
+    const eventId = await createEvent(context.run, { userId, title: "Moving" });
+
+    const response = await context.app.inject({
+      method: "PATCH",
+      url: `/events/${eventId}`,
+      headers: authHeaders,
+      payload: { lat: 50.4501, lng: 30.5234 },
+    });
+
+    vi.unstubAllGlobals();
+    expect(response.statusCode).toBe(200);
+    expect(response.json().event).toMatchObject({ lat: 50.4501, lng: 30.5234, city: "Kyiv", name: "Moving" });
+  });
+
+  it("rejects a move with missing or out-of-range coordinates", async () => {
+    const { userId, authHeaders } = await registerUser(context, "event-update-move-invalid@example.com");
+    const eventId = await createEvent(context.run, { userId, title: "Staying" });
+
+    for (const payload of [
+      { lat: 50.45 },
+      { lng: 30.52 },
+      { lat: 91, lng: 0 },
+      { lat: 0, lng: 181 },
+      { lat: null, lng: null },
+      { lat: "", lng: "" },
     ]) {
       const response = await context.app.inject({ method: "PATCH", url: `/events/${eventId}`, headers: authHeaders, payload });
       expect(response.statusCode, JSON.stringify(payload)).toBe(400);

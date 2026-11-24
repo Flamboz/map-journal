@@ -12,7 +12,7 @@ import { isValidUploadSignature } from "./utils/uploadUrls";
 export async function buildApp(): Promise<FastifyInstance> {
   assertAuthTokenSecretConfigured();
 
-  const app = Fastify({ logger: true });
+  const app = Fastify({ logger: true, ajv: { customOptions: { coerceTypes: false } } });
   app.decorateRequest("authUser", null);
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
