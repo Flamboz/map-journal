@@ -80,6 +80,13 @@ describe("get event by id route", () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.json().event.accessLevel).toBe("shared");
-    expect(response.json().event.sharedWithEmails).toEqual(["recipient-get-share@example.com"]);
+    expect(response.json().event.sharedWithEmails).toEqual([]);
+
+    const ownerResponse = await context.app.inject({
+      method: "GET",
+      url: `/events/${eventId}`,
+      headers: owner.authHeaders,
+    });
+    expect(ownerResponse.json().event.sharedWithEmails).toEqual(["recipient-get-share@example.com"]);
   });
 });

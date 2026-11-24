@@ -33,3 +33,14 @@ export function sendForbidden(reply: FastifyReply, message = "Cannot access this
 export function sendUnauthorized(reply: FastifyReply) {
   return sendError(reply, 401, "UNAUTHORIZED", "Authentication is required.");
 }
+
+const UPLOAD_LIMIT_ERROR_CODES = new Set(["FST_REQ_FILE_TOO_LARGE", "FST_FILES_LIMIT", "FST_PARTS_LIMIT"]);
+
+export function sendUploadError(request: FastifyRequest, reply: FastifyReply, error: unknown) {
+  const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+  if (UPLOAD_LIMIT_ERROR_CODES.has(code)) {
+    return sendError(reply, 413, "FILE_TOO_LARGE", "Each attachment must be 25 MB or smaller, with at most 20 per upload.");
+  }
+
+  return sendServerError(request, reply, error);
+}

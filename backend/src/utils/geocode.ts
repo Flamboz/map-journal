@@ -1,5 +1,3 @@
-import { run } from "../db/sqlite";
-
 export type ReverseGeocodeAddress = {
   road?: string;
   pedestrian?: string;
@@ -18,12 +16,17 @@ type ReverseGeocodeResult = {
   city: string;
 };
 
-let lastRequestAt = 0;
 const MIN_INTERVAL_MS = 1100; // 1.1s between requests to be safe
+let geocoderQueue: Promise<void> = Promise.resolve();
 const DEFAULT_REQUEST_TIMEOUT_MS = 5000;
 
-function coordKey(lat: number, lon: number) {
-  return `${lat.toFixed(6)},${lon.toFixed(6)}`;
+export function scheduleGeocoderRequest<T>(request: () => Promise<T>): Promise<T> {
+  const result = geocoderQueue.then(request);
+  geocoderQueue = result.then(
+    () => undefined,
+    () => undefined,
+  ).then(() => new Promise<void>((resolve) => setTimeout(resolve, MIN_INTERVAL_MS)));
+  return result;
 }
 
 function getRequestTimeoutMs(): number {
@@ -82,14 +85,11 @@ function normalizeAddress(address: unknown): ReverseGeocodeAddress | null {
   return Object.values(normalizedAddress).some((value) => typeof value === "string" && value.length > 0) ? normalizedAddress : null;
 }
 
-async function reverseGeocode(lat: number, lon: number): Promise<ReverseGeocodeResult> {
-  const key = coordKey(lat, lon);
-  const now = Date.now();
-  const waitMs = Math.max(0, MIN_INTERVAL_MS - (now - lastRequestAt));
-  if (waitMs > 0) {
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
-  }
+function reverseGeocode(lat: number, lon: number): Promise<ReverseGeocodeResult> {
+  return scheduleGeocoderRequest(() => requestReverseGeocode(lat, lon));
+}
 
+async function requestReverseGeocode(lat: number, lon: number): Promise<ReverseGeocodeResult> {
   const provider = process.env.GEOCODER_PROVIDER ?? "nominatim";
   const fetchFn = globalThis.fetch;
   if (typeof fetchFn !== "function") {
@@ -118,7 +118,6 @@ async function reverseGeocode(lat: number, lon: number): Promise<ReverseGeocodeR
       }
 
       const response = await fetchFn(url.toString(), { headers, signal: abortController.signal });
-      lastRequestAt = Date.now();
       if (!response.ok) {
         return { address: null, city: "" };
       }
@@ -150,7 +149,6 @@ async function reverseGeocode(lat: number, lon: number): Promise<ReverseGeocodeR
         headers: { Accept: "application/json", "User-Agent": ua },
         signal: abortController.signal,
       });
-      lastRequestAt = Date.now();
       if (!response.ok) {
         return { address: null, city: "" };
       }
@@ -163,20 +161,7 @@ async function reverseGeocode(lat: number, lon: number): Promise<ReverseGeocodeR
     }
   }
 
-  const city = extractCity(address, displayName);
-
-  try {
-    await run(`INSERT OR REPLACE INTO geocode_cache (key, lat, lon, city, updated_at) VALUES (?, ?, ?, ?, datetime('now'))`, [
-      key,
-      lat,
-      lon,
-      city,
-    ]);
-  } catch {
-    // ignore cache write errors
-  }
-
-  return { address, city };
+  return { address, city: extractCity(address, displayName) };
 }
 
 export async function reverseGeocodeCity(lat: number, lon: number): Promise<string> {

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import DeleteEventConfirmationModal from "../events/[eventId]/DeleteEventConfirmationModal";
+import { useDialogFocus } from "../components/useDialogFocus";
 import EmptyValue from "../components/EmptyValue";
 import { getVideoPosterSrc, isVideoMedia } from "../../lib/media";
 import StarRating from "../components/StarRating";
@@ -40,6 +42,7 @@ export function EventPreviewModal({
   const [isDeletingEvent, setIsDeletingEvent] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const dialogRef = useDialogFocus<HTMLDivElement>();
 
   useEffect(() => {
     setPhotoIndex(0);
@@ -103,7 +106,14 @@ export function EventPreviewModal({
   }
 
   return (
-    <div className="absolute inset-0 z-[1200] flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      className="absolute inset-0 z-[1200] flex items-center justify-center p-4 outline-none"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Event preview: ${currentEvent.name ?? currentEvent.title}`}
+    >
       <button
         type="button"
         aria-label="Close event preview"
@@ -141,8 +151,8 @@ export function EventPreviewModal({
               className="flex items-start justify-between px-4 py-4"
               style={{ background: "linear-gradient(135deg, var(--modal-hero-1) 0%, var(--modal-hero-2) 100%)" }}
             >
-              <div>
-                <h3 className="text-2xl font-semibold text-white" style={{ fontFamily: "var(--font-heading)" }}>
+              <div className="min-w-0">
+                <h3 className="break-words text-2xl font-semibold text-white" style={{ fontFamily: "var(--font-heading)" }}>
                     {currentEvent.name ?? currentEvent.title}
                 </h3>
 
@@ -367,53 +377,12 @@ export function EventPreviewModal({
       </div>
 
       {isDeleteModalOpen && canEdit && (
-        <div
-          className="fixed inset-0 z-[1300] flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Delete event confirmation"
-        >
-          <button
-            type="button"
-            aria-label="Close delete confirmation backdrop"
-            onClick={() => {
-              if (!isDeletingEvent) {
-                setIsDeleteModalOpen(false);
-              }
-            }}
-            className="absolute inset-0 bg-black/70"
-          />
-
-          <div className="relative z-[1301] w-full max-w-md rounded-xl bg-white p-5 shadow-lg">
-            <h2 className="text-lg font-semibold text-gray-900">Delete event?</h2>
-            <p className="mt-2 text-sm text-gray-600">This will permanently delete the event and all associated photos.</p>
-
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isDeletingEvent) {
-                    setIsDeleteModalOpen(false);
-                  }
-                }}
-                disabled={isDeletingEvent}
-                className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDeleteEvent()}
-                disabled={isDeletingEvent}
-                className="rounded-md border border-red-300 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isDeletingEvent ? "Deleting..." : "Delete"}
-              </button>
-            </div>
-
-            {deleteError && <p className="mt-3 text-sm text-red-600">{deleteError}</p>}
-          </div>
-        </div>
+        <DeleteEventConfirmationModal
+          isDeletingEvent={isDeletingEvent}
+          errorMessage={deleteError}
+          onCancel={() => setIsDeleteModalOpen(false)}
+          onConfirm={() => void handleDeleteEvent()}
+        />
       )}
     </div>
   );

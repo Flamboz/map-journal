@@ -30,13 +30,13 @@ export function TimelineEventCard({ event }: TimelineEventCardProps) {
         <span className="block h-3 w-3 rounded-full bg-[color:var(--accent-primary)]" aria-hidden />
       </div>
 
-      <div className="paper-card flex flex-1 flex-col gap-3 p-3 sm:ml-4 sm:flex-row sm:items-start sm:gap-4 sm:p-4">
+      <div className="paper-card flex min-w-0 flex-1 flex-col gap-3 p-3 sm:ml-4 sm:flex-row sm:items-start sm:gap-4 sm:p-4">
         <TimelineEventPhoto photos={event.photos ?? []} />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-3 sm:gap-4">
             <div className="min-w-0 flex-1">
-              <h4 className="text-base font-medium text-gray-900 sm:text-lg">{event.title ?? event.name}</h4>
+              <h4 className="break-words text-base font-medium text-gray-900 sm:text-lg">{event.title ?? event.name}</h4>
               <div className="mt-1 text-xs text-gray-500 sm:text-sm">{buildMetaText(event)}</div>
             </div>
 

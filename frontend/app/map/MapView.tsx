@@ -23,7 +23,7 @@ export default function MapView({ initialError = null }: MapViewProps) {
   const { data: session, status } = useSession();
   const authToken = session?.accessToken ?? null;
   const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState(false);
-  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth < MOBILE_LAYOUT_MAX_WIDTH);
   const [isMobileDraftOpen, setIsMobileDraftOpen] = useState(false);
   const currentUserEmail = session?.user?.email ?? null;
   const {
@@ -53,6 +53,7 @@ export default function MapView({ initialError = null }: MapViewProps) {
 
   const sectionRef = useRef<HTMLElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreenSupported] = useState(() => document.fullscreenEnabled === true);
 
   useEffect(() => {
     function handleFullscreenChange() {
@@ -64,9 +65,9 @@ export default function MapView({ initialError = null }: MapViewProps) {
 
   function toggleFullscreen() {
     if (!document.fullscreenElement) {
-      void sectionRef.current?.requestFullscreen();
+      sectionRef.current?.requestFullscreen().catch(() => undefined);
     } else {
-      void document.exitFullscreen();
+      document.exitFullscreen().catch(() => undefined);
     }
   }
 
@@ -187,7 +188,6 @@ export default function MapView({ initialError = null }: MapViewProps) {
       setIsMobileViewport(window.innerWidth < MOBILE_LAYOUT_MAX_WIDTH);
     }
 
-    updateViewport();
     window.addEventListener("resize", updateViewport);
 
     return () => window.removeEventListener("resize", updateViewport);
@@ -202,6 +202,7 @@ export default function MapView({ initialError = null }: MapViewProps) {
       eventsError={eventsError}
       globalError={globalError}
       isFullscreen={isFullscreen}
+      isFullscreenSupported={isFullscreenSupported}
       isLocating={isLocating}
       locationError={locationError}
       onMapClick={handleMapClickDraft}
@@ -219,6 +220,7 @@ export default function MapView({ initialError = null }: MapViewProps) {
       eventsVersion={eventsVersion}
       showStatusOverlays={false}
       isFullscreen={isFullscreen}
+      isFullscreenSupported={isFullscreenSupported}
       isLocating={isLocating}
       locationError={locationError}
       onMapClick={handleMapClickDraft}
@@ -231,13 +233,9 @@ export default function MapView({ initialError = null }: MapViewProps) {
   return (
     <MapAuthProvider authToken={authToken} currentUserEmail={currentUserEmail}>
       <section ref={sectionRef} className="h-screen-minus-topbar relative w-full overflow-hidden" aria-label="map-view">
-        {isFullscreen ? (
-          <div className="relative h-full w-full">
-            {isMobileViewport ? mobileMapCanvas : desktopMapCanvas}
-          </div>
-        ) : isMobileViewport ? (
+        {isFullscreen || isMobileViewport ? (
           <MapViewMobileLayout
-            mapCanvas={mobileMapCanvas}
+            mapCanvas={isMobileViewport ? mobileMapCanvas : desktopMapCanvas}
             isLeftSidebarOpen={isLeftSidebarOpen}
             isMobileDraftOpen={isMobileDraftOpen}
             draftPosition={draftPosition}

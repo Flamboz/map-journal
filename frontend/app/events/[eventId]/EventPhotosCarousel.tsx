@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import type { MapEventPhoto } from "../../map/api";
 import { getVideoPosterSrc, isVideoMedia } from "../../../lib/media";
+import AttachmentViewerModal from "./AttachmentViewerModal";
 
 type EventPhotosCarouselProps = {
   photos: MapEventPhoto[];
@@ -24,6 +25,16 @@ export default function EventPhotosCarousel({
 }: EventPhotosCarouselProps) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const safePhotoIndex = photos.length > 0 ? Math.min(photoIndex, photos.length - 1) : 0;
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setIsModalOpen(false);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isModalOpen]);
 
   async function handleAddPhotos(event: React.ChangeEvent<HTMLInputElement>) {
     if (!onAddPhotos) {
@@ -56,7 +67,7 @@ export default function EventPhotosCarousel({
       return;
     }
 
-    const currentPhoto = photos[photoIndex] ?? photos[0];
+    const currentPhoto = photos[safePhotoIndex];
     if (!currentPhoto) {
       return;
     }
@@ -69,7 +80,7 @@ export default function EventPhotosCarousel({
       return;
     }
 
-    const currentPhoto = photos[photoIndex] ?? photos[0];
+    const currentPhoto = photos[safePhotoIndex];
     if (!currentPhoto) {
       return;
     }
@@ -110,17 +121,16 @@ export default function EventPhotosCarousel({
     );
   }
 
-  const safePhotoIndex = Math.min(photoIndex, photos.length - 1);
   const currentPhoto = photos[safePhotoIndex] ?? photos[0];
   const hasMultiplePhotos = photos.length > 1;
   const isCurrentPreview = safePhotoIndex === 0;
 
   function showPreviousPhoto() {
-    setPhotoIndex((previous) => (previous - 1 + photos.length) % photos.length);
+    setPhotoIndex((previous) => (Math.min(previous, photos.length - 1) - 1 + photos.length) % photos.length);
   }
 
   function showNextPhoto() {
-    setPhotoIndex((previous) => (previous + 1) % photos.length);
+    setPhotoIndex((previous) => (Math.min(previous, photos.length - 1) + 1) % photos.length);
   }
 
   function openModal() {
@@ -130,15 +140,6 @@ export default function EventPhotosCarousel({
   function closeModal() {
     setIsModalOpen(false);
   }
-
-  useEffect(() => {
-    if (!isModalOpen) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") closeModal();
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isModalOpen]);
 
   return (
     <div className="relative">
@@ -271,76 +272,15 @@ export default function EventPhotosCarousel({
       {/* Floating add-photo button moved into the image area; duplicate removed. */}
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-[1300] flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-label="Attachment viewer">
-          <button
-            type="button"
-            aria-label="Close attachment viewer backdrop"
-            onClick={closeModal}
-            className="absolute inset-0 bg-black/70"
-          />
-
-          <div className="relative z-[1301] max-h-full w-full max-w-5xl overflow-y-auto rounded-xl bg-white p-3 shadow-lg sm:p-4">
-            <button
-              type="button"
-              aria-label="Close attachment viewer"
-              onClick={closeModal}
-              className="absolute right-3 top-3 rounded bg-white/90 px-2 py-1 text-sm font-semibold text-gray-800"
-            >
-              ×
-            </button>
-
-            <div className="relative h-[60vh] overflow-hidden rounded-lg bg-black sm:h-[70vh]">
-              {isVideoMedia(currentPhoto) ? (
-                <video
-                  key={currentPhoto.id}
-                  src={getVideoPosterSrc(currentPhoto.url)}
-                  className="h-full w-full object-contain"
-                  controls
-                  playsInline
-                  preload="metadata"
-                />
-              ) : (
-                <Image
-                  src={currentPhoto.url}
-                  alt={`${eventName} attachment ${safePhotoIndex + 1}`}
-                  fill
-                  unoptimized
-                  loader={({ src }) => src}
-                  className="h-full w-full object-contain"
-                />
-              )}
-
-              {hasMultiplePhotos && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Previous attachment in modal"
-                    onClick={showPreviousPhoto}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 border border-gray-100 text-amber-800 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
-                  >
-                    <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M15 18l-6-6 6-6" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next attachment in modal"
-                    onClick={showNextPhoto}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 border border-gray-100 text-amber-800 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
-                  >
-                    <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M9 6l6 6-6 6" />
-                    </svg>
-                  </button>
-                </>
-              )}
-            </div>
-
-            <p className="mt-3 text-sm text-gray-600">
-              Attachment {safePhotoIndex + 1} of {photos.length}
-            </p>
-          </div>
-        </div>
+        <AttachmentViewerModal
+          photo={currentPhoto}
+          eventName={eventName}
+          photoIndex={safePhotoIndex}
+          photoCount={photos.length}
+          onPrevious={showPreviousPhoto}
+          onNext={showNextPhoto}
+          onClose={closeModal}
+        />
       )}
     </div>
   );

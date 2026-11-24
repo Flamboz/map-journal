@@ -11,3 +11,8 @@ vi.mock("next/navigation", () => ({
 	useSearchParams: () => new URLSearchParams(),
 	usePathname: () => "/",
 }));
+
+if (typeof URL.createObjectURL !== "function") {
+	URL.createObjectURL = () => "blob:test";
+	URL.revokeObjectURL = () => undefined;
+}

@@ -1,16 +1,27 @@
 import { useEffect } from "react";
+import { useDialogFocus } from "../../components/useDialogFocus";
 
 type DeleteEventConfirmationModalProps = {
   isDeletingEvent: boolean;
+  errorMessage?: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 };
 
 export default function DeleteEventConfirmationModal({
   isDeletingEvent,
+  errorMessage = null,
   onCancel,
   onConfirm,
 }: DeleteEventConfirmationModalProps) {
+  const dialogRef = useDialogFocus<HTMLDivElement>();
+
+  function handleCancel() {
+    if (!isDeletingEvent) {
+      onCancel();
+    }
+  }
+
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape" && !isDeletingEvent) onCancel();
@@ -21,7 +32,9 @@ export default function DeleteEventConfirmationModal({
 
   return (
     <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center p-4"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-[1300] flex items-center justify-center p-4 outline-none"
       role="dialog"
       aria-modal="true"
       aria-label="Delete event confirmation"
@@ -29,7 +42,7 @@ export default function DeleteEventConfirmationModal({
       <button
         type="button"
         aria-label="Close delete confirmation backdrop"
-        onClick={onCancel}
+        onClick={handleCancel}
         className="absolute inset-0 bg-black/70"
       />
 
@@ -40,7 +53,7 @@ export default function DeleteEventConfirmationModal({
         <div className="mt-4 flex justify-end gap-2">
           <button
             type="button"
-            onClick={onCancel}
+            onClick={handleCancel}
             disabled={isDeletingEvent}
             className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -55,6 +68,8 @@ export default function DeleteEventConfirmationModal({
             {isDeletingEvent ? "Deleting..." : "Delete"}
           </button>
         </div>
+
+        {errorMessage && <p className="mt-3 text-sm text-red-600">{errorMessage}</p>}
       </div>
     </div>
   );

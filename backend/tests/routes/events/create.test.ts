@@ -170,4 +170,26 @@ describe("create event route", () => {
     expect(response.statusCode).toBe(400);
     expect(response.json().error).toBe("SHARED_USER_NOT_FOUND");
   });
+
+  it("rejects out-of-range coordinates, invalid dates and over-long text", async () => {
+    const { authHeaders } = await registerUser(context, "create-invalid@example.com");
+    const base = { name: "Valid", startDate: "2026-03-10", lat: 40.7, lng: -74 };
+
+    for (const overrides of [
+      { lat: 999 },
+      { lng: -181 },
+      { startDate: "not-a-date" },
+      { startDate: "2026-03-10", endDate: "2026-03-01" },
+      { name: "x".repeat(201) },
+      { description: "x".repeat(5001) },
+    ]) {
+      const response = await context.app.inject({
+        method: "POST",
+        url: "/events",
+        headers: authHeaders,
+        payload: { ...base, ...overrides },
+      });
+      expect(response.statusCode, JSON.stringify(overrides)).toBe(400);
+    }
+  });
 });

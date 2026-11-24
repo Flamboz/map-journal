@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useObjectUrls } from "../components/useObjectUrls";
+import { createPortal } from "react-dom";
+import { useDialogFocus } from "../components/useDialogFocus";
 import { MediaThumbnail } from "../components/MediaThumbnail";
 
 type AttachmentUploadModalProps = {
@@ -10,15 +13,11 @@ type AttachmentUploadModalProps = {
 
 export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalProps) {
   const [stagedFiles, setStagedFiles] = useState<File[]>([]);
-  const [objectUrls, setObjectUrls] = useState<string[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const [inputKey, setInputKey] = useState(0);
+  const dialogRef = useDialogFocus<HTMLDivElement>();
 
-  useEffect(() => {
-    const urls = stagedFiles.map((f) => URL.createObjectURL(f));
-    setObjectUrls(urls);
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
-  }, [stagedFiles]);
+  const objectUrls = useObjectUrls(stagedFiles);
 
   useEffect(() => {
     function handlePaste(e: ClipboardEvent) {
@@ -94,9 +93,11 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
         ? "Add 1 file"
         : `Add ${stagedFiles.length} files`;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[1400] flex items-center justify-center p-4"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-[1400] flex items-center justify-center p-4 outline-none"
       role="dialog"
       aria-modal="true"
       aria-label="Add attachments"
@@ -195,6 +196,7 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { searchPlaces, type PlaceSearchResult } from "./api";
+import { useMapAuth } from "./MapAuthContext";
 import StarRating from "../components/StarRating";
 import {
   EventDateRangeFields,
@@ -47,6 +48,7 @@ export function EventDraftForm({
   onSave,
   onPlaceSelect,
 }: EventDraftFormProps) {
+  const { authToken } = useMapAuth();
   const [hoveredRating, setHoveredRating] = useState<number | null>(null);
   const [selectedRating, setSelectedRating] = useState<number | null>(EMPTY_FORM_STATE.rating);
   const [selectedLabels, setSelectedLabels] = useState<string[]>(EMPTY_FORM_STATE.labels);
@@ -147,7 +149,13 @@ export function EventDraftForm({
     setSearchError(null);
 
     try {
-      const places = await searchPlaces(normalizedQuery);
+      if (!authToken) {
+        setSearchResults([]);
+        setSearchError("Sign in to search places.");
+        return;
+      }
+
+      const places = await searchPlaces(authToken, normalizedQuery);
       setSearchResults(places);
 
       if (places.length === 0) {

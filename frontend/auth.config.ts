@@ -4,8 +4,19 @@ import type { NextAuthOptions } from "next-auth";
 import type { Session } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import { API_URL } from "./lib/apiUrl";
+import { ACCESS_TOKEN_EXPIRED_ERROR } from "./lib/authSession";
 import { withBasePath } from "./lib/basePath";
 
+
+function getAccessTokenExpiry(accessToken: string): number | null {
+  try {
+    const [payloadSegment] = accessToken.split(".");
+    const payload = JSON.parse(Buffer.from(payloadSegment, "base64url").toString("utf8")) as { exp?: unknown };
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -72,7 +83,16 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.email = user.email;
         token.accessToken = user.accessToken;
+        token.accessTokenExpires = getAccessTokenExpiry(user.accessToken) ?? undefined;
+        token.error = undefined;
       }
+
+      // next-auth renews its session, but the backend token has a fixed lifetime.
+      if (token.accessTokenExpires !== undefined && Date.now() >= token.accessTokenExpires) {
+        token.accessToken = undefined;
+        token.error = ACCESS_TOKEN_EXPIRED_ERROR;
+      }
+
       return token;
     },
     async session({ session, token }: { session: Session; token: JWT }) {
@@ -81,6 +101,7 @@ export const authOptions: NextAuthOptions = {
         session.user.email = token.email;
       }
       session.accessToken = token.accessToken;
+      session.error = token.error;
       return session;
     },
   },

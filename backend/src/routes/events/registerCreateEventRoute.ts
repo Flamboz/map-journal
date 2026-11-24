@@ -1,6 +1,6 @@
 import type { Multipart, MultipartFile } from "@fastify/multipart";
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { sendError, sendServerError } from "../../utils/httpErrors";
+import { sendError, sendUploadError } from "../../utils/httpErrors";
 import { CreateEventBody } from "./shared";
 import { createEventForUser, createEventWithPhotosForUser } from "../../services/eventService";
 import { requireAuthenticatedUserId } from "../../auth/requestAuth";
@@ -109,7 +109,7 @@ export function registerCreateEventRoute(fastify: FastifyInstance) {
 
         return reply.status(201).send({ event: result.value });
       } catch (error) {
-        return sendServerError(request, reply, error);
+        return sendUploadError(request, reply, error);
       }
     },
   );

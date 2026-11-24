@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { searchPlaces, type PlaceSearchResult } from "./api";
+import { useMapAuth } from "./MapAuthContext";
 import type { CenterState } from "./mapViewTypes";
 
 type PlaceSearchPanelProps = {
@@ -32,6 +33,7 @@ function getCenterCoordinates(centerState: CenterState): { lat: number; lng: num
 }
 
 export function PlaceSearchPanel({ centerState, onPlaceSelect }: PlaceSearchPanelProps) {
+  const { authToken } = useMapAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchError, setSearchError] = useState<string | null>(null);
   const [searchResults, setSearchResults] = useState<PlaceSearchResult[]>([]);
@@ -52,7 +54,13 @@ export function PlaceSearchPanel({ centerState, onPlaceSelect }: PlaceSearchPane
 
     try {
       const centerCoordinates = getCenterCoordinates(centerState);
-      const places = await searchPlaces(normalizedQuery, centerCoordinates ?? undefined);
+      if (!authToken) {
+        setSearchResults([]);
+        setSearchError("Sign in to search places.");
+        return;
+      }
+
+      const places = await searchPlaces(authToken, normalizedQuery, centerCoordinates ?? undefined);
       setSearchResults(places);
 
       if (places.length === 0) {

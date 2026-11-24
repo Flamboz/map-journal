@@ -2,6 +2,9 @@ import * as z from "zod";
 import type { MapEvent } from "./api";
 import type { ReverseGeocodeAddress } from "./mapViewTypes";
 
+export const EVENT_NAME_MAX_LENGTH = 200;
+export const EVENT_DESCRIPTION_MAX_LENGTH = 5000;
+
 const uploadedPhotoSchema = z.custom<File>(
   (value) => typeof File !== "undefined" && value instanceof File,
   { message: "Expected an uploaded file." },
@@ -25,10 +28,16 @@ export function formatShortAddress(address?: ReverseGeocodeAddress): string | nu
 
 export const eventDraftValidationSchema = z
   .object({
-    name: z.string().trim().min(1, "Name is required."),
+    name: z
+      .string()
+      .trim()
+      .min(1, "Name is required.")
+      .max(EVENT_NAME_MAX_LENGTH, `Name must be at most ${EVENT_NAME_MAX_LENGTH} characters.`),
     startDate: z.string().min(1, "Date or date range is required."),
     endDate: z.string(),
-    description: z.string(),
+    description: z
+      .string()
+      .max(EVENT_DESCRIPTION_MAX_LENGTH, `Description must be at most ${EVENT_DESCRIPTION_MAX_LENGTH} characters.`),
     rating: z.number().int().min(1).max(10).nullable(),
     labels: z.array(z.string()),
     visitCompany: z.string(),

@@ -135,4 +135,43 @@ describe("EventPhotosCarousel", () => {
     expect(onAddPhotos).toHaveBeenCalledTimes(1);
     expect(onAddPhotos.mock.calls[0]?.[0]).toHaveLength(1);
   });
+
+  function buildPhotos(names: string[]) {
+    return names.map((name, index) => ({
+      id: `550e8400-e29b-41d4-a716-44665544010${index}`,
+      path: `${name}.jpg`,
+      url: `/uploads/${name}.jpg`,
+      createdAt: "2026-03-01T10:00:00.000Z",
+    }));
+  }
+
+  it("deletes the attachment on screen after an earlier deletion shrank the list", () => {
+    const [red, green, blue] = buildPhotos(["red", "green", "blue"]);
+    const onDeletePhoto = vi.fn();
+    const { rerender } = render(
+      <EventPhotosCarousel eventName="Colors" photos={[red, green, blue]} onDeletePhoto={onDeletePhoto} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Next attachment" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next attachment" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete attachment" }));
+    expect(onDeletePhoto).toHaveBeenLastCalledWith(blue.id);
+
+    rerender(<EventPhotosCarousel eventName="Colors" photos={[red, green]} onDeletePhoto={onDeletePhoto} />);
+    expect(screen.getByText("Attachment 2 of 2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete attachment" }));
+    expect(onDeletePhoto).toHaveBeenLastCalledWith(green.id);
+  });
+
+  it("does not crash when the last attachment is removed or the first one is added", () => {
+    const [only] = buildPhotos(["only"]);
+    const { rerender } = render(<EventPhotosCarousel eventName="Solo" photos={[only]} />);
+
+    rerender(<EventPhotosCarousel eventName="Solo" photos={[]} />);
+    expect(screen.getByText("No attachments available")).toBeInTheDocument();
+
+    rerender(<EventPhotosCarousel eventName="Solo" photos={[only]} />);
+    expect(screen.getByText("Attachment 1 of 1")).toBeInTheDocument();
+  });
 });

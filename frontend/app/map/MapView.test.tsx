@@ -298,7 +298,7 @@ describe("MapView", () => {
     expect(await screen.findByText("01/03/2026 – 03/03/2026")).toBeInTheDocument();
     expect(screen.getByLabelText("Event rating")).toHaveTextContent("★★★★★★★☆☆☆");
 
-    const image = screen.getByAltText("Gallery Day preview") as HTMLImageElement;
+    const image = screen.getByAltText("Gallery Day attachment 1") as HTMLImageElement;
     expect(image.src).toContain("/uploads/user-1/event-50/c.jpg");
   });
 
@@ -416,7 +416,7 @@ describe("MapView", () => {
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "City Walk" } });
     fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-03-04" } });
-    fireEvent.change(screen.getByLabelText("Attachments (photos and videos)"), {
+    fireEvent.change(screen.getByLabelText("Quick upload"), {
       target: {
         files: [file],
       },
@@ -470,7 +470,7 @@ describe("MapView", () => {
     fireEvent.click(placeButton);
 
     await waitFor(() => {
-      expect(searchPlaces).toHaveBeenCalledWith("Eiffel Tower");
+      expect(searchPlaces).toHaveBeenCalledWith("token-1", "Eiffel Tower");
       expect(mockSetView).toHaveBeenCalledWith([48.8584, 2.2945], expect.any(Number));
     });
 

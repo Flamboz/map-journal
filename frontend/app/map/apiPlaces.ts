@@ -1,9 +1,10 @@
-import { buildApiUrl } from "./apiClient";
+import { buildApiUrl, buildAuthHeaders } from "./apiClient";
 import { createApiClientError } from "./apiErrors";
 import type { PlaceSearchResult } from "./apiTypes";
 import type { ReverseGeocodeAddress } from "./mapViewTypes";
 
 export async function searchPlaces(
+  authToken: string,
   query: string,
   options?: { lat?: number; lng?: number },
 ): Promise<PlaceSearchResult[]> {
@@ -13,6 +14,7 @@ export async function searchPlaces(
       lat: options?.lat,
       lng: options?.lng,
     }),
+    { headers: buildAuthHeaders(authToken) },
   );
 
   if (!response.ok) {
@@ -26,12 +28,17 @@ export async function searchPlaces(
   return Array.isArray(data.places) ? data.places : [];
 }
 
-export async function fetchReverseGeocodeAddress(lat: number, lng: number): Promise<ReverseGeocodeAddress | null> {
+export async function fetchReverseGeocodeAddress(
+  authToken: string,
+  lat: number,
+  lng: number,
+): Promise<ReverseGeocodeAddress | null> {
   const response = await fetch(
     buildApiUrl("/reverse-geocode", {
       lat,
       lng,
     }),
+    { headers: buildAuthHeaders(authToken) },
   );
 
   if (!response.ok) {

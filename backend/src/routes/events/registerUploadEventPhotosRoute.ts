@@ -2,7 +2,7 @@ import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   sendError,
   sendInvalidEvent,
-  sendServerError,
+  sendUploadError,
 } from "../../utils/httpErrors";
 import {
   EventParams,
@@ -38,7 +38,7 @@ export function registerUploadEventPhotosRoute(fastify: FastifyInstance) {
 
         return reply.status(201).send({ photos: result.value });
       } catch (error) {
-        return sendServerError(request, reply, error);
+        return sendUploadError(request, reply, error);
       }
     },
   );

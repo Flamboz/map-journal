@@ -12,7 +12,11 @@ import {
   normalizeEventRows,
   normalizeLabels,
   DEFAULT_PIN_ZOOM,
+  EVENT_DESCRIPTION_MAX_LENGTH,
+  EVENT_NAME_MAX_LENGTH,
 } from "../routes/events/shared";
+import { getOwnerOnlyFailure } from "../db/queries/eventAccess";
+import { isIsoDate, isValidLatitude, isValidLongitude } from "../utils/validators";
 import { getSharedEmailsByEventIds, resolveShareRecipients, syncEventShares } from "./eventSharing";
 import { uploadEventPhotosForUser, type UploadPart } from "./photoService";
 
@@ -78,6 +82,39 @@ function getDistanceMeters(pointA: { lat: number; lng: number }, pointB: { lat: 
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
   return EARTH_RADIUS_METERS * c;
+}
+
+function validateEventFields(fields: {
+  name: string;
+  startDate: string;
+  endDate: string | null;
+  description: string;
+}): ServiceResult<never> | null {
+  if (!fields.name) {
+    return failure(400, "INVALID_NAME", "Name is required.");
+  }
+
+  if (fields.name.length > EVENT_NAME_MAX_LENGTH) {
+    return failure(400, "INVALID_NAME", `Name must be at most ${EVENT_NAME_MAX_LENGTH} characters.`);
+  }
+
+  if (!fields.startDate) {
+    return failure(400, "INVALID_DATE", "Date or date range is required.");
+  }
+
+  if (!isIsoDate(fields.startDate) || (fields.endDate !== null && !isIsoDate(fields.endDate))) {
+    return failure(400, "INVALID_DATE", "Dates must be valid dates in YYYY-MM-DD format.");
+  }
+
+  if (fields.endDate !== null && fields.endDate < fields.startDate) {
+    return failure(400, "INVALID_DATE_RANGE", "End date cannot be before start date.");
+  }
+
+  if (fields.description.length > EVENT_DESCRIPTION_MAX_LENGTH) {
+    return failure(400, "INVALID_DESCRIPTION", `Description must be at most ${EVENT_DESCRIPTION_MAX_LENGTH} characters.`);
+  }
+
+  return null;
 }
 
 function normalizeQueryLabels(rawLabels: string | string[] | undefined): string[] {
@@ -288,24 +325,20 @@ export async function getEventByIdForUser(eventId: string, userId: number): Prom
 }
 
 export async function createEventForUser(input: CreateEventInput): Promise<ServiceResult<Record<string, unknown>>> {
-  const name = (input.name ?? "").trim();
-  if (!name) {
-    return failure(400, "INVALID_NAME", "Name is required.");
-  }
-
+  const name = String(input.name ?? "").trim();
   const lat = Number(input.lat);
   const lng = Number(input.lng);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+  if (!isValidLatitude(lat) || !isValidLongitude(lng)) {
     return failure(400, "INVALID_COORDINATES", "Valid coordinates are required.");
   }
 
-  const startDate = (input.startDate ?? input.date ?? "").trim();
-  const endDate = (input.endDate ?? "").trim();
-  if (!startDate) {
-    return failure(400, "INVALID_DATE", "Date or date range is required.");
+  const startDate = String(input.startDate ?? input.date ?? "").trim();
+  const endDate = String(input.endDate ?? "").trim();
+  const description = String(input.description ?? "").trim();
+  const fieldsFailure = validateEventFields({ name, startDate, endDate: endDate || null, description });
+  if (fieldsFailure) {
+    return fieldsFailure;
   }
-
-  const description = (input.description ?? "").trim();
   const normalizedRating =
     input.rating === undefined || input.rating === null || input.rating === "" ? null : Number(input.rating);
 
@@ -419,6 +452,11 @@ export async function createEventWithPhotosForUser(
 }
 
 export async function updateEventForUser(input: UpdateEventInput): Promise<ServiceResult<Record<string, unknown>>> {
+  const accessFailure = await getOwnerOnlyFailure(input.eventId, input.userId, "Cannot edit this event.");
+  if (accessFailure) {
+    return accessFailure;
+  }
+
   const existingEvent = (await get(
     `SELECT id, user_id, title, start_date, end_date, description, rating, labels, visit_company, city, lat, lng, created_at
      FROM events
@@ -430,27 +468,20 @@ export async function updateEventForUser(input: UpdateEventInput): Promise<Servi
     return failure(404, "EVENT_NOT_FOUND", "Event not found.");
   }
 
-  if (Number(existingEvent.user_id) !== input.userId) {
-    return failure(403, "FORBIDDEN", "Cannot edit this event.");
-  }
-
   const nextName = input.name === undefined ? existingEvent.title : String(input.name).trim();
-  if (!nextName) {
-    return failure(400, "INVALID_NAME", "Name is required.");
-  }
-
   const startDateInput = input.startDate ?? input.date;
   const nextStartDate = startDateInput === undefined ? String(existingEvent.start_date ?? "").trim() : String(startDateInput).trim();
-  if (!nextStartDate) {
-    return failure(400, "INVALID_DATE", "Date or date range is required.");
-  }
-
   const nextEndDate = input.endDate === undefined ? String(existingEvent.end_date ?? "").trim() || null : String(input.endDate).trim() || null;
-  if (nextEndDate && nextEndDate < nextStartDate) {
-    return failure(400, "INVALID_DATE_RANGE", "End date cannot be before start date.");
-  }
-
   const nextDescription = input.description === undefined ? String(existingEvent.description ?? "") : String(input.description).trim();
+  const fieldsFailure = validateEventFields({
+    name: nextName,
+    startDate: nextStartDate,
+    endDate: nextEndDate,
+    description: nextDescription,
+  });
+  if (fieldsFailure) {
+    return fieldsFailure;
+  }
 
   const normalizedRating =
     input.rating === undefined
@@ -578,13 +609,9 @@ export async function updateEventForUser(input: UpdateEventInput): Promise<Servi
 }
 
 export async function deleteEventForUser(eventId: string, userId: number): Promise<ServiceResult<{ success: true }>> {
-  const existingEvent = (await get("SELECT id, user_id FROM events WHERE id = ?", [eventId])) as { id: string; user_id: number } | null;
-  if (!existingEvent) {
-    return failure(404, "EVENT_NOT_FOUND", "Event not found.");
-  }
-
-  if (Number(existingEvent.user_id) !== userId) {
-    return failure(403, "FORBIDDEN", "Cannot delete this event.");
+  const accessFailure = await getOwnerOnlyFailure(eventId, userId, "Cannot delete this event.");
+  if (accessFailure) {
+    return accessFailure;
   }
 
   const photos = (await all("SELECT file_path FROM event_photos WHERE event_id = ?", [eventId])) as Array<{ file_path: string }>;

@@ -45,7 +45,7 @@ describe("update event route", () => {
     expect(response.json().event.name).toBe("After");
   });
 
-  it("forbids updates by another user", async () => {
+  it("hides another user's event from updates", async () => {
     const owner = await registerUser(context, "event-owner@example.com");
     const other = await registerUser(context, "event-other@example.com");
     const eventId = await createEvent(context.run, { userId: owner.userId, title: "Private" });
@@ -59,8 +59,40 @@ describe("update event route", () => {
       },
     });
 
+    expect(response.statusCode).toBe(404);
+    expect(response.json().error).toBe("EVENT_NOT_FOUND");
+  });
+
+  it("forbids updates by a share recipient", async () => {
+    const owner = await registerUser(context, "event-share-owner@example.com");
+    const recipient = await registerUser(context, "event-share-recipient@example.com");
+    const eventId = await createEvent(context.run, { userId: owner.userId, title: "Shared" });
+    await context.run("INSERT INTO event_shares (event_id, shared_with_user_id) VALUES (?, ?)", [eventId, recipient.userId]);
+
+    const response = await context.app.inject({
+      method: "PATCH",
+      url: `/events/${eventId}`,
+      headers: recipient.authHeaders,
+      payload: { name: "Hijack" },
+    });
+
     expect(response.statusCode).toBe(403);
     expect(response.json().error).toBe("FORBIDDEN");
+  });
+
+  it("rejects invalid dates and over-long text", async () => {
+    const { userId, authHeaders } = await registerUser(context, "event-update-invalid@example.com");
+    const eventId = await createEvent(context.run, { userId, title: "Valid" });
+
+    for (const payload of [
+      { startDate: "not-a-date" },
+      { startDate: "2026-02-30" },
+      { name: "x".repeat(201) },
+      { description: "x".repeat(5001) },
+    ]) {
+      const response = await context.app.inject({ method: "PATCH", url: `/events/${eventId}`, headers: authHeaders, payload });
+      expect(response.statusCode, JSON.stringify(payload)).toBe(400);
+    }
   });
 
   it("allows owners to add and remove shared recipients", async () => {

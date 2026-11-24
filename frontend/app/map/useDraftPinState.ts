@@ -152,20 +152,21 @@ export function useDraftPinState({
   }
 
   useEffect(() => {
-    if (!draftPosition) {
+    if (!draftPosition || !authToken) {
       setDraftAddress(null);
       setIsResolvingAddress(false);
       return;
     }
 
     const position = draftPosition;
+    const token = authToken;
     const abortController = new AbortController();
 
     async function resolveAddress() {
       setIsResolvingAddress(true);
 
       try {
-        const address = await fetchReverseGeocodeAddress(position.lat, position.lng);
+        const address = await fetchReverseGeocodeAddress(token, position.lat, position.lng);
         if (abortController.signal.aborted) {
           return;
         }
@@ -187,7 +188,7 @@ export function useDraftPinState({
     return () => {
       abortController.abort();
     };
-  }, [draftPosition]);
+  }, [draftPosition, authToken]);
 
   return {
     draftPosition,

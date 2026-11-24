@@ -1,6 +1,10 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { sendError, sendServerError } from "../../utils/httpErrors";
-import { reverseGeocodeAddress } from "../../utils/geocode";
+import { reverseGeocodeAddress, scheduleGeocoderRequest } from "../../utils/geocode";
+import { requireAuthenticatedUser } from "../../auth/requestAuth";
+import { isValidLatitude, isValidLongitude } from "../../utils/validators";
+
+const PLACE_QUERY_MAX_LENGTH = 200;
 
 type PlaceSearchQuerystring = {
   q?: string;
@@ -18,10 +22,14 @@ export function registerPlaceSearchRoute(fastify: FastifyInstance) {
   fastify.get(
     "/reverse-geocode",
     async (request: FastifyRequest<{ Querystring: Pick<PlaceSearchQuerystring, "lat" | "lng"> }>, reply: FastifyReply) => {
+      if (!requireAuthenticatedUser(request, reply)) {
+        return;
+      }
+
       const latitude = request.query.lat ? Number(request.query.lat) : Number.NaN;
       const longitude = request.query.lng ? Number(request.query.lng) : Number.NaN;
 
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      if (!isValidLatitude(latitude) || !isValidLongitude(longitude)) {
         return sendError(reply, 400, "INVALID_COORDINATES", "Valid lat and lng coordinates are required.");
       }
 
@@ -37,15 +45,19 @@ export function registerPlaceSearchRoute(fastify: FastifyInstance) {
   fastify.get(
     "/place-search",
     async (request: FastifyRequest<{ Querystring: PlaceSearchQuerystring }>, reply: FastifyReply) => {
+      if (!requireAuthenticatedUser(request, reply)) {
+        return;
+      }
+
       const query = request.query.q?.trim();
-      if (!query) {
-        return sendError(reply, 400, "INVALID_QUERY", "A non-empty query is required.");
+      if (!query || query.length > PLACE_QUERY_MAX_LENGTH) {
+        return sendError(reply, 400, "INVALID_QUERY", `A query of 1 to ${PLACE_QUERY_MAX_LENGTH} characters is required.`);
       }
 
       const latitude = request.query.lat ? Number(request.query.lat) : null;
       const longitude = request.query.lng ? Number(request.query.lng) : null;
-      const hasLatitude = latitude !== null && Number.isFinite(latitude);
-      const hasLongitude = longitude !== null && Number.isFinite(longitude);
+      const hasLatitude = latitude !== null && isValidLatitude(latitude);
+      const hasLongitude = longitude !== null && isValidLongitude(longitude);
 
       const abortController = new AbortController();
       const timeoutHandle = setTimeout(() => abortController.abort(), 5000);
@@ -62,13 +74,15 @@ export function registerPlaceSearchRoute(fastify: FastifyInstance) {
           requestUrl.searchParams.set("lon", String(longitude));
         }
 
-        const upstreamResponse = await fetch(requestUrl.toString(), {
-          signal: abortController.signal,
-          headers: {
-            Accept: "application/json",
-            "User-Agent": "MapJournal/1.0",
-          },
-        });
+        const upstreamResponse = await scheduleGeocoderRequest(() =>
+          fetch(requestUrl.toString(), {
+            signal: abortController.signal,
+            headers: {
+              Accept: "application/json",
+              "User-Agent": "MapJournal/1.0",
+            },
+          }),
+        );
 
         if (!upstreamResponse.ok) {
           request.log.error({ status: upstreamResponse.status }, "Place search upstream failed");

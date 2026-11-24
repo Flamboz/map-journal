@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
+import { useObjectUrls } from "../components/useObjectUrls";
+import { createPortal } from "react-dom";
 import Image from "next/image";
+import { useDialogFocus } from "../components/useDialogFocus";
 
 type AttachmentPreviewModalProps = {
   file: File;
@@ -9,14 +12,11 @@ type AttachmentPreviewModalProps = {
 };
 
 export function AttachmentPreviewModal({ file, onClose }: AttachmentPreviewModalProps) {
-  const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const isVideo = file.type.startsWith("video/");
+  const dialogRef = useDialogFocus<HTMLDivElement>();
 
-  useEffect(() => {
-    const url = URL.createObjectURL(file);
-    setObjectUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  const files = useMemo(() => [file], [file]);
+  const [objectUrl] = useObjectUrls(files);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -26,11 +26,11 @@ export function AttachmentPreviewModal({ file, onClose }: AttachmentPreviewModal
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  if (!objectUrl) return null;
-
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[1300] flex items-center justify-center p-4"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-[1300] flex items-center justify-center p-4 outline-none"
       role="dialog"
       aria-modal="true"
       aria-label="Attachment preview"
@@ -87,6 +87,7 @@ export function AttachmentPreviewModal({ file, onClose }: AttachmentPreviewModal
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

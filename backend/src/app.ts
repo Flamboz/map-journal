@@ -1,10 +1,13 @@
 import Fastify, { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import multipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
-import path from "path";
 import { assertAuthTokenSecretConfigured, verifyAuthToken } from "./auth/token";
 import authRoutes from "./routes/auth";
 import eventsRoutes from "./routes/events";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES } from "./routes/events/shared";
+import { getUploadsRoot } from "./utils/fileCleanup";
+import { sendError } from "./utils/httpErrors";
+import { isValidUploadSignature } from "./utils/uploadUrls";
 
 export async function buildApp(): Promise<FastifyInstance> {
   assertAuthTokenSecretConfigured();
@@ -29,11 +32,26 @@ export async function buildApp(): Promise<FastifyInstance> {
     request.authUser = null;
   });
 
-  await app.register(multipart, { limits: { fileSize: Number.MAX_SAFE_INTEGER } });
+  await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: MAX_UPLOAD_FILES } });
   await app.register(fastifyStatic, {
-    root: path.join(process.cwd(), "uploads"),
-    prefix: "/uploads/",
+    root: getUploadsRoot(),
+    serve: false,
   });
+
+  app.get(
+    "/uploads/*",
+    async (request: FastifyRequest<{ Params: { "*": string }; Querystring: { exp?: string; sig?: string } }>, reply) => {
+      const relativePath = request.params["*"];
+      if (!isValidUploadSignature(relativePath, request.query.exp, request.query.sig)) {
+        return sendError(reply, 404, "NOT_FOUND", "File not found.");
+      }
+
+      reply.header("X-Content-Type-Options", "nosniff");
+      reply.header("Content-Security-Policy", "default-src 'none'; sandbox");
+      reply.header("Cache-Control", "private, max-age=3600");
+      return reply.sendFile(relativePath);
+    },
+  );
 
   await app.register(authRoutes, { prefix: "/auth" });
   await app.register(eventsRoutes);

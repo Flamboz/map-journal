@@ -87,6 +87,7 @@ export function MapViewMobileLayout({
           isLeftSidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
         aria-label="Mobile filters drawer"
+        inert={!isLeftSidebarOpen}
       >
         <button
           type="button"
@@ -113,6 +114,7 @@ export function MapViewMobileLayout({
         className={`pointer-events-none absolute inset-y-0 right-0 z-[1300] h-full w-[90%] max-w-[24rem] transition-transform duration-300 ${
           draftPosition && isMobileDraftOpen ? "translate-x-0" : "translate-x-full"
         }`}
+        inert={!(draftPosition && isMobileDraftOpen)}
       >
         <div className="pointer-events-auto relative h-full overflow-y-auto rounded-l-[var(--radius-lg)] border-l border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] p-4">
           <button

@@ -1,3 +1,5 @@
+import { buildSignedUploadUrl } from "../../utils/uploadUrls";
+
 export type UserQuerystring = {
   search?: string;
   dateFrom?: string;
@@ -117,7 +119,16 @@ export const ALLOWED_VISIT_COMPANY_VALUES: string[] = ["Partner", "Solo", "Frien
 
 export const ALLOWED_VISIT_COMPANIES = new Set(ALLOWED_VISIT_COMPANY_VALUES);
 
-export const MAX_UPLOAD_BYTES = Number.MAX_SAFE_INTEGER;
+export const EVENT_NAME_MAX_LENGTH = 200;
+export const EVENT_DESCRIPTION_MAX_LENGTH = 5000;
+
+export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+export const MAX_UPLOAD_FILES = 20;
+
+export const ALLOWED_UPLOAD_EXTENSIONS: Record<"image" | "video", ReadonlySet<string>> = {
+  image: new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".heif", ".avif"]),
+  video: new Set([".mp4", ".webm", ".mov", ".m4v", ".ogg"]),
+};
 export const DEFAULT_PIN_ZOOM = 13;
 export const PRIVATE_VISIBILITY = "private";
 export const SHARE_WITH_VISIBILITY = "share_with";
@@ -132,7 +143,7 @@ export function groupPhotosByEvent(
     list.push({
       id: photo.id,
       path: photo.file_path,
-      url: `/uploads/${photo.file_path}`,
+      url: buildSignedUploadUrl(photo.file_path),
       createdAt: photo.created_at,
     });
     photosByEvent.set(photo.event_id, list);
@@ -145,32 +156,35 @@ export function normalizeEventRows(events: EventRow[], options: NormalizeEventRo
   const photosByEvent = options.photosByEvent ?? new Map();
   const sharedEmailsByEvent = options.sharedEmailsByEvent ?? new Map();
 
-  return events.map((event) => ({
-    id: event.id,
-    user_id: event.user_id,
-    title: event.title,
-    name: event.title,
-    startDate: event.start_date ?? null,
-    endDate: event.end_date ?? null,
-    description: event.description ?? "",
-    rating: event.rating ?? null,
-    labels: parseEventLabels(event.labels),
-    visitCompany: event.visit_company || "",
-    city: event.city || "",
-    lat: event.lat,
-    lng: event.lng,
-    created_at: event.created_at,
-    photos: photosByEvent.get(event.id) ?? [],
-    accessLevel:
-      event.access_level === "shared"
-        ? "shared"
-        : options.requestUserId !== undefined && Number(event.user_id) === options.requestUserId
-          ? "owner"
-          : "shared",
-    visibility: (sharedEmailsByEvent.get(event.id) ?? []).length > 0 ? SHARE_WITH_VISIBILITY : PRIVATE_VISIBILITY,
-    ownerEmail: event.owner_email ?? "",
-    sharedWithEmails: sharedEmailsByEvent.get(event.id) ?? [],
-  }));
+  return events.map((event) => {
+    const isOwner =
+      event.access_level !== "shared" &&
+      options.requestUserId !== undefined &&
+      Number(event.user_id) === options.requestUserId;
+    const sharedWithEmails = sharedEmailsByEvent.get(event.id) ?? [];
+
+    return {
+      id: event.id,
+      user_id: event.user_id,
+      title: event.title,
+      name: event.title,
+      startDate: event.start_date ?? null,
+      endDate: event.end_date ?? null,
+      description: event.description ?? "",
+      rating: event.rating ?? null,
+      labels: parseEventLabels(event.labels),
+      visitCompany: event.visit_company || "",
+      city: event.city || "",
+      lat: event.lat,
+      lng: event.lng,
+      created_at: event.created_at,
+      photos: photosByEvent.get(event.id) ?? [],
+      accessLevel: isOwner ? "owner" : "shared",
+      visibility: sharedWithEmails.length > 0 ? SHARE_WITH_VISIBILITY : PRIVATE_VISIBILITY,
+      ownerEmail: event.owner_email ?? "",
+      sharedWithEmails: isOwner ? sharedWithEmails : [],
+    };
+  });
 }
 
 function parseEventLabels(rawLabels?: string | null): string[] {
@@ -184,10 +198,6 @@ function parseEventLabels(rawLabels?: string | null): string[] {
   } catch {
     return [];
   }
-}
-
-export function sanitizeFilename(filename: string): string {
-  return filename.replace(/[^a-zA-Z0-9._-]/g, "_");
 }
 
 export function normalizeLabels(labels: unknown): string[] {

@@ -41,7 +41,7 @@ describe("delete event route", () => {
     expect(response.json().success).toBe(true);
   });
 
-  it("forbids delete by another user", async () => {
+  it("hides another user's event from delete", async () => {
     const owner = await registerUser(context, "event-delete-owner@example.com");
     const other = await registerUser(context, "event-delete-other@example.com");
     const eventId = await createEvent(context.run, { userId: owner.userId, title: "Protected" });
@@ -52,7 +52,7 @@ describe("delete event route", () => {
       headers: other.authHeaders,
     });
 
-    expect(response.statusCode).toBe(403);
-    expect(response.json().error).toBe("FORBIDDEN");
+    expect(response.statusCode).toBe(404);
+    expect(response.json().error).toBe("EVENT_NOT_FOUND");
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useObjectUrls } from "../components/useObjectUrls";
 import { MediaThumbnail } from "../components/MediaThumbnail";
 import { AttachmentPreviewModal } from "./AttachmentPreviewModal";
 import { AttachmentUploadModal } from "./AttachmentUploadModal";
@@ -11,16 +12,11 @@ type AttachmentGridProps = {
 };
 
 export function AttachmentGrid({ files, onChange }: AttachmentGridProps) {
-  const [objectUrls, setObjectUrls] = useState<string[]>([]);
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [quickInputKey, setQuickInputKey] = useState(0);
 
-  useEffect(() => {
-    const urls = files.map((file) => URL.createObjectURL(file));
-    setObjectUrls(urls);
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
-  }, [files]);
+  const objectUrls = useObjectUrls(files);
 
   function handleQuickUpload(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files || e.target.files.length === 0) return;
@@ -52,22 +48,25 @@ export function AttachmentGrid({ files, onChange }: AttachmentGridProps) {
           return (
             <div
               key={index}
-              className="relative aspect-square cursor-pointer overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-muted)]"
-              onClick={() => setPreviewFile(file)}
+              className="relative aspect-square overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-muted)]"
             >
-              {url ? (
-                <MediaThumbnail src={url} isVideo={isVideo} alt={file.name} />
-              ) : (
-                <div className="h-full w-full bg-[color:var(--paper-muted)]" />
-              )}
+              <button
+                type="button"
+                aria-label={`Preview ${file.name}`}
+                onClick={() => setPreviewFile(file)}
+                className="block h-full w-full cursor-pointer"
+              >
+                {url ? (
+                  <MediaThumbnail src={url} isVideo={isVideo} alt={file.name} />
+                ) : (
+                  <div className="h-full w-full bg-[color:var(--paper-muted)]" />
+                )}
+              </button>
 
               <button
                 type="button"
                 aria-label={`Remove ${file.name}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRemove(index);
-                }}
+                onClick={() => handleRemove(index)}
                 className="absolute right-1 top-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
               >
                 <svg

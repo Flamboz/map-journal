@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestAppContext, TestAppContext } from "../../utils/testApp";
 
+async function getAuthHeaders(context: TestAppContext) {
+  const response = await context.app.inject({
+    method: "POST",
+    url: "/auth/register",
+    payload: { email: `place-search-${Math.random()}@example.com`, password: "supersecure" },
+  });
+
+  return { authorization: `Bearer ${(response.json() as { accessToken: string }).accessToken}` };
+}
+
 describe("place search route", () => {
   let context: TestAppContext;
 
@@ -27,6 +37,7 @@ describe("place search route", () => {
     const response = await context.app.inject({
       method: "GET",
       url: "/place-search?q=paris",
+      headers: await getAuthHeaders(context),
     });
 
     expect(response.statusCode).toBe(200);
@@ -53,6 +64,7 @@ describe("place search route", () => {
     const response = await context.app.inject({
       method: "GET",
       url: "/reverse-geocode?lat=50.45&lng=30.52",
+      headers: await getAuthHeaders(context),
     });
 
     expect(response.statusCode).toBe(200);
@@ -68,6 +80,7 @@ describe("place search route", () => {
     const response = await context.app.inject({
       method: "GET",
       url: "/reverse-geocode?lat=abc&lng=30.52",
+      headers: await getAuthHeaders(context),
     });
 
     expect(response.statusCode).toBe(400);
@@ -78,9 +91,27 @@ describe("place search route", () => {
     const response = await context.app.inject({
       method: "GET",
       url: "/place-search",
+      headers: await getAuthHeaders(context),
     });
 
     expect(response.statusCode).toBe(400);
     expect(response.json().error).toBe("INVALID_QUERY");
+  });
+
+  it("requires authentication", async () => {
+    for (const url of ["/place-search?q=paris", "/reverse-geocode?lat=50.45&lng=30.52"]) {
+      const response = await context.app.inject({ method: "GET", url });
+      expect(response.statusCode).toBe(401);
+    }
+  });
+
+  it("rejects out-of-range reverse geocode coordinates", async () => {
+    const response = await context.app.inject({
+      method: "GET",
+      url: "/reverse-geocode?lat=999&lng=30.52",
+      headers: await getAuthHeaders(context),
+    });
+
+    expect(response.statusCode).toBe(400);
   });
 });

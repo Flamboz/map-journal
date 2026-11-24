@@ -1,9 +1,9 @@
 import { withAuth } from "next-auth/middleware";
-import { withBasePath } from "./lib/basePath";
 
 export const proxy = withAuth({
   pages: {
-    signIn: withBasePath("/auth/signin"),
+    // withAuth adds the basePath itself.
+    signIn: "/auth/signin",
   },
 });
 
