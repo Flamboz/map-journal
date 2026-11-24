@@ -1,20 +1,17 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
-import { useEffect, useState } from "react";
-import DeleteEventConfirmationModal from "../events/[eventId]/DeleteEventConfirmationModal";
-import { useDialogFocus } from "../components/useDialogFocus";
+import { useEffect } from "react";
+import type { MapEvent } from "../../lib/api";
+import { formatEventDateRange } from "../../lib/dates";
+import DeleteEventConfirmationModal from "../components/DeleteEventConfirmationModal";
 import EmptyValue from "../components/EmptyValue";
-import { getVideoPosterSrc, isVideoMedia } from "../../lib/media";
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, PencilIcon, TrashIcon } from "../components/icons";
 import StarRating from "../components/StarRating";
-import { deleteEvent } from "./api";
-import { isApiErrorCode } from "./apiErrors";
-import { getSafeRating } from "./eventDisplay";
-import { formatEventDateRange } from "./mapViewHelpers";
-import type { MapEvent } from "./api";
+import { useDeleteEvent } from "../components/useDeleteEvent";
+import { useDialogFocus } from "../components/useDialogFocus";
+import { EventPreviewMedia } from "./EventPreviewMedia";
 
 type EventPreviewModalProps = {
   events: MapEvent[];
@@ -22,88 +19,89 @@ type EventPreviewModalProps = {
   onClose: () => void;
   onPrevious: () => void;
   onNext: () => void;
-  onDelete?: (eventId: string) => void;
+  onDelete: (eventId: string) => void;
 };
 
+const ICON_BUTTON_CLASS =
+  "inline-flex h-9 w-9 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-gray-50";
+const EVENT_STEP_BUTTON_CLASS =
+  "inline-flex h-8 w-8 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-gray-50";
 
-export function EventPreviewModal({
-  events,
-  currentIndex,
-  onClose,
-  onPrevious,
-  onNext,
-  onDelete,
-}: EventPreviewModalProps) {
+function EventPreviewHeader({ event }: { event: MapEvent }) {
+  return (
+    <div
+      className="flex items-start justify-between px-4 py-4"
+      style={{ background: "linear-gradient(135deg, var(--modal-hero-1) 0%, var(--modal-hero-2) 100%)" }}
+    >
+      <div className="min-w-0">
+        <h3 className="break-words text-2xl font-semibold text-white" style={{ fontFamily: "var(--font-heading)" }}>
+          {event.name}
+        </h3>
+
+        <div className="mt-2 flex flex-wrap items-center gap-2 gap-y-2">
+          <span
+            className="inline-flex flex-shrink-0 items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
+            style={{ background: "transparent", border: "1px solid rgba(var(--white-rgb),0.12)" }}
+          >
+            <CalendarIcon className="h-4 w-4 text-white/90" />
+            <span className="text-xs text-white/90">{formatEventDateRange(event.startDate, event.endDate)}</span>
+          </span>
+
+          {event.labels.slice(0, 5).map((label) => (
+            <span
+              key={label}
+              className="inline-flex flex-shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium text-white"
+              style={{ background: "var(--accent-primary)", border: "1px solid var(--accent-primary-strong)" }}
+            >
+              {label}
+            </span>
+          ))}
+
+          {event.visitCompany && (
+            <span
+              className="inline-flex flex-shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium text-white"
+              style={{ background: "var(--badge-visit-bg)", border: "1px solid var(--badge-visit-border)" }}
+            >
+              {event.visitCompany}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function EventPreviewModal({ events, currentIndex, onClose, onPrevious, onNext, onDelete }: EventPreviewModalProps) {
   const router = useRouter();
   const currentEvent = events[currentIndex];
-  const { data: session } = useSession();
-  const authToken = session?.accessToken ?? "";
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isDeletingEvent, setIsDeletingEvent] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [photoIndex, setPhotoIndex] = useState(0);
   const dialogRef = useDialogFocus<HTMLDivElement>();
+  const deletion = useDeleteEvent((outcome) => {
+    if (currentEvent) {
+      onDelete(currentEvent.id);
+    }
+    onClose();
+    if (outcome === "deleted") {
+      router.refresh();
+    }
+  });
+  const { isConfirmOpen } = deletion;
 
   useEffect(() => {
-    setPhotoIndex(0);
-  }, [currentIndex]);
-
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key !== "Escape") return;
-      if (isDeleteModalOpen) {
-        if (!isDeletingEvent) setIsDeleteModalOpen(false);
-      } else {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !isConfirmOpen) {
         onClose();
       }
     }
+
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isDeleteModalOpen, isDeletingEvent, onClose]);
+  }, [isConfirmOpen, onClose]);
 
   if (!currentEvent) {
     return null;
   }
 
-  const hasMultipleEvents = events.length > 1;
-  const photos = currentEvent.photos ?? [];
-  const hasPhotos = photos.length > 0;
-  const currentPhoto = photos[Math.min(photoIndex, photos.length - 1)] ?? null;
-  const hasMultiplePhotos = photos.length > 1;
-  const safeRating = getSafeRating(currentEvent.rating);
-  const hasRating = safeRating > 0;
   const canEdit = currentEvent.accessLevel === "owner";
-
-  async function handleDeleteEvent() {
-    setDeleteError(null);
-    setIsDeletingEvent(true);
-
-    try {
-      await deleteEvent(authToken, currentEvent.id);
-
-      if (typeof onDelete === "function") {
-        onDelete(currentEvent.id);
-      }
-
-      setIsDeleteModalOpen(false);
-      onClose();
-      router.refresh();
-    } catch (error) {
-      if (isApiErrorCode(error, "EVENT_NOT_FOUND")) {
-        if (typeof onDelete === "function") {
-          onDelete(currentEvent.id);
-        }
-
-        setIsDeleteModalOpen(false);
-        onClose();
-        return;
-      }
-
-      setDeleteError("Unable to delete event. Please try again.");
-    } finally {
-      setIsDeletingEvent(false);
-    }
-  }
 
   return (
     <div
@@ -112,14 +110,9 @@ export function EventPreviewModal({
       className="absolute inset-0 z-[1200] flex items-center justify-center p-4 outline-none"
       role="dialog"
       aria-modal="true"
-      aria-label={`Event preview: ${currentEvent.name ?? currentEvent.title}`}
+      aria-label={`Event preview: ${currentEvent.name}`}
     >
-      <button
-        type="button"
-        aria-label="Close event preview"
-        className="absolute inset-0 bg-black/50"
-        onClick={onClose}
-      />
+      <button type="button" aria-label="Close event preview" className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       <div className="relative z-[1201] flex max-h-full w-full max-w-md flex-col">
         <button
@@ -129,185 +122,40 @@ export function EventPreviewModal({
           onClick={onClose}
           title="Close"
         >
-          <svg
-            aria-hidden="true"
-            className="h-4 w-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M6 6l12 12" />
-            <path d="M18 6L6 18" />
-          </svg>
+          <CloseIcon />
         </button>
 
         <div className="paper-card flex min-h-0 flex-col overflow-hidden rounded-lg bg-white shadow-lg">
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <div className="mb-0 overflow-hidden">
-            <div
-              className="flex items-start justify-between px-4 py-4"
-              style={{ background: "linear-gradient(135deg, var(--modal-hero-1) 0%, var(--modal-hero-2) 100%)" }}
-            >
-              <div className="min-w-0">
-                <h3 className="break-words text-2xl font-semibold text-white" style={{ fontFamily: "var(--font-heading)" }}>
-                    {currentEvent.name ?? currentEvent.title}
-                </h3>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-2 gap-y-2">
-                    <span
-                      className="inline-flex flex-shrink-0 items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
-                      style={{ background: "transparent", border: "1px solid rgba(var(--white-rgb),0.12)" }}
-                    >
-                      <svg
-                        aria-hidden="true"
-                        className="h-4 w-4 text-white/90"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={1.5}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="3" y="5" width="18" height="16" rx="2" />
-                        <path d="M16 3v4M8 3v4" />
-                        <path d="M3 11h18" />
-                      </svg>
-                      <span className="text-xs text-white/90">
-                        {formatEventDateRange(currentEvent.startDate, currentEvent.endDate)}
-                      </span>
-                    </span>
-
-                    {(currentEvent.labels ?? []).slice(0, 5).map((label) => (
-                      <span
-                        key={label}
-                        className="inline-flex flex-shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium text-white"
-                        style={{ background: "var(--accent-primary)", border: "1px solid var(--accent-primary-strong)" }}
-                      >
-                        {label}
-                      </span>
-                    ))}
-
-                    {currentEvent.visitCompany && (
-                      <span
-                        className="inline-flex flex-shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium text-white"
-                        style={{ background: "var(--badge-visit-bg)", border: "1px solid var(--badge-visit-border)" }}
-                      >
-                        {currentEvent.visitCompany}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="relative h-48 overflow-hidden bg-black sm:h-56">
-              {hasPhotos && currentPhoto ? (
-                isVideoMedia(currentPhoto) ? (
-                  <video
-                    key={currentPhoto.id}
-                    src={getVideoPosterSrc(currentPhoto.url)}
-                    className="h-full w-full object-contain"
-                    controls
-                    playsInline
-                    preload="metadata"
-                  />
-                ) : (
-                  <Image
-                    src={currentPhoto.url}
-                    alt={`${currentEvent.name ?? currentEvent.title} attachment ${photoIndex + 1}`}
-                    fill
-                    unoptimized
-                    loader={({ src }) => src}
-                    className="object-contain"
-                  />
-                )
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-sm text-gray-500">
-                  No attachments
-                </div>
-              )}
-
-              {hasMultiplePhotos && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Previous attachment"
-                    className="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/80 p-2 text-gray-800 hover:bg-white"
-                    onClick={() => setPhotoIndex((i) => (i - 1 + photos.length) % photos.length)}
-                  >
-                    <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M15 18l-6-6 6-6" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next attachment"
-                    className="absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/80 p-2 text-gray-800 hover:bg-white"
-                    onClick={() => setPhotoIndex((i) => (i + 1) % photos.length)}
-                  >
-                    <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M9 6l6 6-6 6" />
-                    </svg>
-                  </button>
-                </>
-              )}
-
-              {hasPhotos && (
-                <div
-                  className="absolute bottom-2 right-2 rounded-full px-2 py-0.5 text-xs font-medium text-white"
-                  style={{ background: "rgba(var(--overlay-rgb),0.85)" }}
-                >
-                  {photoIndex + 1} / {photos.length}
-                </div>
-              )}
-            </div>
+            <EventPreviewHeader event={currentEvent} />
+            <EventPreviewMedia key={currentEvent.id} photos={currentEvent.photos} eventName={currentEvent.name} />
 
             <div className="space-y-3 p-4">
-              {currentEvent.description && (
-                <p className="line-clamp-4 text-sm text-gray-700">{currentEvent.description}</p>
+              {currentEvent.description && <p className="line-clamp-4 text-sm text-gray-700">{currentEvent.description}</p>}
+              {currentEvent.rating !== null ? (
+                <div className="flex items-center gap-2">
+                  <div className="text-sm font-medium text-gray-600">Rating</div>
+                  <StarRating rating={currentEvent.rating} className="text-sm" />
+                  <div className="text-sm font-medium text-gray-800">{currentEvent.rating}/10</div>
+                </div>
+              ) : (
+                <EmptyValue value={undefined} placeholder="Not rated" className="text-sm text-gray-600" />
               )}
-              <div className="flex items-center gap-2">
-                {hasRating ? (
-                  <div className="flex items-center gap-2">
-                    <div className="text-sm font-medium text-gray-600">Rating</div>
-                    <StarRating rating={safeRating} className="text-sm" />
-                    <div className="text-sm font-medium text-gray-800">{safeRating}/10</div>
-                  </div>
-                ) : (
-                  <EmptyValue value={undefined} placeholder="Not rated" className="text-sm text-gray-600" />
-                )}
-              </div>
             </div>
-
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-b-md border-t border-[color:var(--border-soft)] bg-[color:var(--actionbar-bg)] p-3 sm:p-4">
             <div className="flex items-center gap-2">
-              {hasMultipleEvents && (
+              {events.length > 1 && (
                 <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    aria-label="Previous event"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-gray-50"
-                    onClick={onPrevious}
-                  >
-                    <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M15 18l-6-6 6-6" />
-                    </svg>
+                  <button type="button" aria-label="Previous event" className={EVENT_STEP_BUTTON_CLASS} onClick={onPrevious}>
+                    <ChevronLeftIcon />
                   </button>
-                  <span className="min-w-[2.5rem] text-center text-xs text-gray-500">{currentIndex + 1}/{events.length}</span>
-                  <button
-                    type="button"
-                    aria-label="Next event"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-gray-50"
-                    onClick={onNext}
-                  >
-                    <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M9 6l6 6-6 6" />
-                    </svg>
+                  <span className="min-w-[2.5rem] text-center text-xs text-gray-500">
+                    {currentIndex + 1}/{events.length}
+                  </span>
+                  <button type="button" aria-label="Next event" className={EVENT_STEP_BUTTON_CLASS} onClick={onNext}>
+                    <ChevronRightIcon />
                   </button>
                 </div>
               )}
@@ -316,72 +164,38 @@ export function EventPreviewModal({
                   <button
                     type="button"
                     aria-label="Edit event"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-gray-50"
+                    className={ICON_BUTTON_CLASS}
                     onClick={() => {
                       router.push(`/events/${currentEvent.id}?edit=true`);
                       onClose();
                     }}
                   >
-                    <svg
-                      aria-hidden="true"
-                      className="h-5 w-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.5}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" />
-                      <path d="M20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
-                    </svg>
+                    <PencilIcon className="h-5 w-5" />
                   </button>
 
-                  <button
-                    type="button"
-                    aria-label="Delete event"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-gray-50"
-                    onClick={() => setIsDeleteModalOpen(true)}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      className="h-5 w-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.5}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M3 6h18" />
-                      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-                      <path d="M19 6l-1 13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                      <line x1="10" y1="11" x2="10" y2="17" />
-                      <line x1="14" y1="11" x2="14" y2="17" />
-                    </svg>
+                  <button type="button" aria-label="Delete event" className={ICON_BUTTON_CLASS} onClick={deletion.openConfirm}>
+                    <TrashIcon className="h-5 w-5" />
                   </button>
                 </>
               )}
             </div>
 
-            <div className="flex items-center gap-3">
-              <Link
-                href={`/events/${currentEvent.id}`}
-                className="inline-flex rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
-              >
-                View full →
-              </Link>
-            </div>
+            <Link
+              href={`/events/${currentEvent.id}`}
+              className="inline-flex rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+            >
+              View full →
+            </Link>
           </div>
         </div>
       </div>
 
-      {isDeleteModalOpen && canEdit && (
+      {isConfirmOpen && canEdit && (
         <DeleteEventConfirmationModal
-          isDeletingEvent={isDeletingEvent}
-          errorMessage={deleteError}
-          onCancel={() => setIsDeleteModalOpen(false)}
-          onConfirm={() => void handleDeleteEvent()}
+          isDeletingEvent={deletion.isDeleting}
+          errorMessage={deletion.deleteError}
+          onCancel={deletion.closeConfirm}
+          onConfirm={() => void deletion.confirmDelete(currentEvent.id)}
         />
       )}
     </div>

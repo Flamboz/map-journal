@@ -1,10 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createEvent, fetchReverseGeocodeAddress, uploadEventPhotos } from "./api";
+import { makeMapEvent } from "../../test/fixtures";
+import { createEvent, fetchReverseGeocodeAddress, uploadEventPhotos } from "../../lib/api";
 import { useDraftPinState } from "./useDraftPinState";
-import type { EventFormState } from "./mapViewTypes";
+import type { EventFormState } from "../../lib/eventForm";
 
-vi.mock("./api", () => ({
+vi.mock("../../lib/api", () => ({
   createEvent: vi.fn(),
   fetchReverseGeocodeAddress: vi.fn(),
   uploadEventPhotos: vi.fn(),
@@ -35,10 +36,8 @@ describe("useDraftPinState", () => {
 
   it("saves draft event with photos in one request", async () => {
     const onEventSaved = vi.fn();
-    vi.mocked(createEvent).mockResolvedValue({
+    vi.mocked(createEvent).mockResolvedValue(makeMapEvent({
       id: "550e8400-e29b-41d4-a716-446655440001",
-      user_id: 1,
-      title: "River Walk",
       name: "River Walk",
       startDate: "2026-03-01",
       endDate: null,
@@ -48,7 +47,6 @@ describe("useDraftPinState", () => {
       visitCompany: "Friends",
       lat: 50.45,
       lng: 30.52,
-      created_at: "2026-03-01T10:00:00.000Z",
       photos: [
         {
           id: "550e8400-e29b-41d4-a716-446655440011",
@@ -57,7 +55,7 @@ describe("useDraftPinState", () => {
           createdAt: "2026-03-01T10:00:00.000Z",
         },
       ],
-    });
+    }));
     vi.mocked(uploadEventPhotos).mockResolvedValue([
       {
         id: "550e8400-e29b-41d4-a716-446655440012",
@@ -125,10 +123,8 @@ describe("useDraftPinState", () => {
 
   it("keeps the event and reports an upload failure after create", async () => {
     const onEventSaved = vi.fn();
-    vi.mocked(createEvent).mockResolvedValue({
+    vi.mocked(createEvent).mockResolvedValue(makeMapEvent({
       id: "550e8400-e29b-41d4-a716-446655440001",
-      user_id: 1,
-      title: "River Walk",
       name: "River Walk",
       startDate: "2026-03-01",
       endDate: null,
@@ -138,9 +134,8 @@ describe("useDraftPinState", () => {
       visitCompany: "Friends",
       lat: 50.45,
       lng: 30.52,
-      created_at: "2026-03-01T10:00:00.000Z",
       photos: [],
-    });
+    }));
     vi.mocked(uploadEventPhotos).mockRejectedValue(new Error("upload failed"));
 
     const { result } = renderHook(() => useDraftPinState({ authToken: "token-1", onEventSaved }));

@@ -114,4 +114,14 @@ describe("place search route", () => {
 
     expect(response.statusCode).toBe(400);
   });
+
+  it("reports an upstream geocoder failure as 502", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => null }));
+
+    for (const url of ["/place-search?q=paris", "/reverse-geocode?lat=50.45&lng=30.52"]) {
+      const response = await context.app.inject({ method: "GET", url, headers: await getAuthHeaders(context) });
+      expect(response.statusCode, url).toBe(502);
+      expect(response.json().error).toBe("GEOCODER_UPSTREAM_ERROR");
+    }
+  });
 });

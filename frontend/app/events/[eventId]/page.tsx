@@ -15,7 +15,6 @@ export default async function EventDetailsPage({ params }: EventDetailsPageProps
   const { eventId } = await params;
   const session = await getServerSession(authOptions);
   const authToken = session?.accessToken ?? "";
-  const currentUserEmail = session?.user?.email ?? null;
 
   if (!authToken) {
     redirect("/auth/signin");
@@ -23,7 +22,7 @@ export default async function EventDetailsPage({ params }: EventDetailsPageProps
 
   return (
     <Suspense fallback={<EventDetailsLoadingView />}>
-      <EventDetailsPageContent eventId={eventId} authToken={authToken} currentUserEmail={currentUserEmail} />
+      <EventDetailsPageContent eventId={eventId} authToken={authToken} />
     </Suspense>
   );
 }

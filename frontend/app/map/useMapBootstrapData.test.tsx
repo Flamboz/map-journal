@@ -2,16 +2,9 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WORLD_CENTER, WORLD_ZOOM } from "./mapViewConstants";
 import { useMapBootstrapData } from "./useMapBootstrapData";
-import {
-  fetchAllowedLabels,
-  fetchAllowedVisitCompanies,
-  fetchLastMapPosition,
-  fetchUserEvents,
-} from "./api";
+import { fetchLastMapPosition, fetchUserEvents } from "../../lib/api";
 
-vi.mock("./api", () => ({
-  fetchAllowedLabels: vi.fn(),
-  fetchAllowedVisitCompanies: vi.fn(),
+vi.mock("../../lib/api", () => ({
   fetchLastMapPosition: vi.fn(),
   fetchUserEvents: vi.fn(),
 }));
@@ -19,13 +12,11 @@ vi.mock("./api", () => ({
 describe("useMapBootstrapData", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(fetchAllowedLabels).mockResolvedValue(["Trip", "Food"]);
-    vi.mocked(fetchAllowedVisitCompanies).mockResolvedValue(["Family"]);
     vi.mocked(fetchLastMapPosition).mockResolvedValue({ lat: 51.5, lng: -0.09, zoom: 12 });
     vi.mocked(fetchUserEvents).mockResolvedValue([]);
   });
 
-  it("loads position, events, and metadata for authenticated user", async () => {
+  it("loads position and events for authenticated user", async () => {
     const { result } = renderHook(() =>
       useMapBootstrapData({ status: "authenticated", authToken: "token-1", initialError: null }),
     );
@@ -36,8 +27,6 @@ describe("useMapBootstrapData", () => {
       expect(result.current.centerState).toEqual({ center: [51.5, -0.09], zoom: 12 });
       expect(result.current.events).toEqual([]);
       expect(result.current.eventsError).toBe(false);
-      expect(result.current.labelOptions).toEqual(["Trip", "Food"]);
-      expect(result.current.visitCompanyOptions).toEqual(["Family"]);
     });
   });
 
@@ -57,11 +46,12 @@ describe("useMapBootstrapData", () => {
   });
 
   it("does not call user-scoped loaders when unauthenticated", async () => {
-    renderHook(() => useMapBootstrapData({ status: "unauthenticated", authToken: null, initialError: "x" }));
+    const { result } = renderHook(() =>
+      useMapBootstrapData({ status: "unauthenticated", authToken: null, initialError: "x" }),
+    );
 
     await waitFor(() => {
-      expect(fetchAllowedLabels).toHaveBeenCalledTimes(1);
-      expect(fetchAllowedVisitCompanies).toHaveBeenCalledTimes(1);
+      expect(result.current.globalError).toBe("x");
     });
 
     expect(fetchLastMapPosition).not.toHaveBeenCalled();

@@ -2,7 +2,7 @@
 
 This file contains the stylistic choices that apply repository-wide.
 
-- Indentation: tabs
+- Indentation: 2 spaces
 - Semicolons: keep semicolons
 - Max line length: 120 characters
 - Max file length: 350 lines (soft cap; refactor before exceeding)
@@ -20,5 +20,6 @@ Naming conventions and small patterns (non-exhaustive):
 - Event handlers: `handleX` (e.g., `handleClick`)
 - Boolean variables: `is`, `has`, `can` prefixes
 - Custom hooks: `use` prefix
+- Component props: a `type` alias named `<Component>Props`
 
 When code formatters (Prettier/ESLint) are present prefer their defaults; use this file only for non-automatable preferences.

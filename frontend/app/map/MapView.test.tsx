@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeMapEvent } from "../../test/fixtures";
 import MapView from "./MapView";
 import { useSession } from "next-auth/react";
 import {
@@ -10,7 +11,7 @@ import {
   fetchUserEvents,
   searchPlaces,
   uploadEventPhotos,
-} from "./api";
+} from "../../lib/api";
 import type { ReactNode } from "react";
 
 const mockSetView = vi.fn();
@@ -20,7 +21,7 @@ vi.mock("next-auth/react", () => ({
   useSession: vi.fn(),
 }));
 
-vi.mock("./api", () => ({
+vi.mock("../../lib/api", () => ({
   fetchAllowedLabels: vi.fn(),
   fetchAllowedVisitCompanies: vi.fn(),
   fetchLastMapPosition: vi.fn(),
@@ -102,10 +103,8 @@ describe("MapView", () => {
 
   it("opens preview modal when pin is clicked", async () => {
     vi.mocked(fetchUserEvents).mockResolvedValue([
-      {
+      makeMapEvent({
         id: "00000000-0000-4000-8000-000000000020",
-        user_id: 1,
-        title: "River Walk",
         name: "River Walk",
         startDate: "2026-03-03",
         endDate: null,
@@ -115,7 +114,6 @@ describe("MapView", () => {
         visitCompany: "",
         lat: 50.45,
         lng: 30.52,
-        created_at: "2026-03-03T10:00:00.000Z",
         photos: [
           {
             id: "00000000-0000-4000-8000-000000000001",
@@ -124,7 +122,7 @@ describe("MapView", () => {
             createdAt: "2026-03-03T10:00:00.000Z",
           },
         ],
-      },
+      }),
     ]);
 
     render(<MapView />);
@@ -139,10 +137,8 @@ describe("MapView", () => {
 
   it("groups events within 20m into one marker", async () => {
     vi.mocked(fetchUserEvents).mockResolvedValue([
-      {
+      makeMapEvent({
         id: "00000000-0000-4000-8000-000000000030",
-        user_id: 1,
-        title: "Near One",
         name: "Near One",
         startDate: "2026-03-01",
         endDate: null,
@@ -152,13 +148,10 @@ describe("MapView", () => {
         visitCompany: "",
         lat: 50.45,
         lng: 30.52,
-        created_at: "2026-03-01T10:00:00.000Z",
         photos: [],
-      },
-      {
+      }),
+      makeMapEvent({
         id: "00000000-0000-4000-8000-000000000031",
-        user_id: 1,
-        title: "Near Two",
         name: "Near Two",
         startDate: "2026-03-02",
         endDate: null,
@@ -168,13 +161,10 @@ describe("MapView", () => {
         visitCompany: "",
         lat: 50.4501,
         lng: 30.52,
-        created_at: "2026-03-02T10:00:00.000Z",
         photos: [],
-      },
-      {
+      }),
+      makeMapEvent({
         id: "00000000-0000-4000-8000-000000000032",
-        user_id: 1,
-        title: "Far Away",
         name: "Far Away",
         startDate: "2026-03-03",
         endDate: null,
@@ -184,9 +174,8 @@ describe("MapView", () => {
         visitCompany: "",
         lat: 50.46,
         lng: 30.52,
-        created_at: "2026-03-03T10:00:00.000Z",
         photos: [],
-      },
+      }),
     ]);
 
     render(<MapView />);
@@ -199,10 +188,8 @@ describe("MapView", () => {
 
   it("shows carousel controls and cycles grouped events deterministically", async () => {
     vi.mocked(fetchUserEvents).mockResolvedValue([
-      {
+      makeMapEvent({
         id: "00000000-0000-4000-8000-000000000040",
-        user_id: 1,
-        title: "First Grouped",
         name: "First Grouped",
         startDate: "2026-03-01",
         endDate: null,
@@ -212,7 +199,6 @@ describe("MapView", () => {
         visitCompany: "",
         lat: 50.45,
         lng: 30.52,
-        created_at: "2026-03-05T10:00:00.000Z",
         photos: [
           {
             id: "00000000-0000-4000-8000-000000000101",
@@ -221,11 +207,9 @@ describe("MapView", () => {
             createdAt: "2026-03-05T10:00:00.000Z",
           },
         ],
-      },
-      {
+      }),
+      makeMapEvent({
         id: "00000000-0000-4000-8000-000000000041",
-        user_id: 1,
-        title: "Second Grouped",
         name: "Second Grouped",
         startDate: "2026-03-02",
         endDate: null,
@@ -235,7 +219,6 @@ describe("MapView", () => {
         visitCompany: "",
         lat: 50.4501,
         lng: 30.52,
-        created_at: "2026-03-04T10:00:00.000Z",
         photos: [
           {
             id: "00000000-0000-4000-8000-000000000102",
@@ -244,7 +227,7 @@ describe("MapView", () => {
             createdAt: "2026-03-04T10:00:00.000Z",
           },
         ],
-      },
+      }),
     ]);
 
     render(<MapView />);
@@ -265,10 +248,8 @@ describe("MapView", () => {
 
   it("renders date range, 10-star rating and preview photo", async () => {
     vi.mocked(fetchUserEvents).mockResolvedValue([
-      {
+      makeMapEvent({
         id: "00000000-0000-4000-8000-000000000050",
-        user_id: 1,
-        title: "Gallery Day",
         name: "Gallery Day",
         startDate: "2026-03-01",
         endDate: "2026-03-03",
@@ -278,7 +259,6 @@ describe("MapView", () => {
         visitCompany: "",
         lat: 50.45,
         lng: 30.52,
-        created_at: "2026-03-03T10:00:00.000Z",
         photos: [
           {
             id: "00000000-0000-4000-8000-000000000005",
@@ -287,7 +267,7 @@ describe("MapView", () => {
             createdAt: "2026-03-03T10:00:00.000Z",
           },
         ],
-      },
+      }),
     ]);
 
     render(<MapView />);
@@ -304,10 +284,8 @@ describe("MapView", () => {
 
   it("does not render rating stars when event has no rating", async () => {
     vi.mocked(fetchUserEvents).mockResolvedValue([
-      {
+      makeMapEvent({
         id: "00000000-0000-4000-8000-000000000051",
-        user_id: 1,
-        title: "No Rating Event",
         name: "No Rating Event",
         startDate: "2026-03-06",
         endDate: null,
@@ -317,7 +295,6 @@ describe("MapView", () => {
         visitCompany: "",
         lat: 50.451,
         lng: 30.521,
-        created_at: "2026-03-06T10:00:00.000Z",
         photos: [
           {
             id: "00000000-0000-4000-8000-000000000006",
@@ -326,7 +303,7 @@ describe("MapView", () => {
             createdAt: "2026-03-06T10:00:00.000Z",
           },
         ],
-      },
+      }),
     ]);
 
     render(<MapView />);
@@ -383,10 +360,8 @@ describe("MapView", () => {
   it("creates an event and uploads photos", async () => {
     const file = new File(["abc"], "test.jpg", { type: "image/jpeg" });
 
-    vi.mocked(createEvent).mockResolvedValue({
+    vi.mocked(createEvent).mockResolvedValue(makeMapEvent({
       id: "00000000-0000-4000-8000-000000000010",
-      user_id: 1,
-      title: "City Walk",
       name: "City Walk",
       startDate: "2026-03-04",
       endDate: null,
@@ -396,9 +371,8 @@ describe("MapView", () => {
       visitCompany: "Friends",
       lat: 50.45,
       lng: 30.52,
-      created_at: "2026-03-04T10:00:00.000Z",
       photos: [],
-    });
+    }));
     vi.mocked(uploadEventPhotos).mockResolvedValue([
       {
         id: "00000000-0000-4000-8000-000000000011",
@@ -484,10 +458,8 @@ describe("MapView", () => {
     vi.mocked(fetchUserEvents)
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([
-        {
+        makeMapEvent({
           id: "00000000-0000-4000-8000-000000000060",
-          user_id: 1,
-          title: "Cafe Morning",
           name: "Cafe Morning",
           startDate: "2026-03-07",
           endDate: "2026-03-08",
@@ -497,9 +469,8 @@ describe("MapView", () => {
           visitCompany: "Friends",
           lat: 50.4,
           lng: 30.5,
-          created_at: "2026-03-07T10:00:00.000Z",
           photos: [],
-        },
+        }),
       ]);
 
     render(<MapView />);

@@ -49,7 +49,8 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
 
   function handleFileInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files || e.target.files.length === 0) return;
-    setStagedFiles((prev) => [...prev, ...Array.from(e.target.files!)]);
+    const pickedFiles = Array.from(e.target.files);
+    setStagedFiles((prev) => [...prev, ...pickedFiles]);
     setInputKey((k) => k + 1);
   }
 

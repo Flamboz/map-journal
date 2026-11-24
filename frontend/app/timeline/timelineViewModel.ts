@@ -1,4 +1,4 @@
-import type { MapEvent } from "../map/api";
+import type { MapEvent } from "../../lib/api";
 
 export type TimelineDayGroup = {
   date: string;

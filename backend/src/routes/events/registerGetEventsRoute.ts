@@ -1,13 +1,13 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { sendServerError } from "../../utils/httpErrors";
-import { UserQuerystring } from "./shared";
+import { EventListQuerystring } from "./shared";
 import { listEventsForUser } from "../../services/eventService";
 import { requireAuthenticatedUserId } from "../../auth/requestAuth";
 
 export function registerGetEventsRoute(fastify: FastifyInstance) {
   fastify.get(
     "/events",
-    async (request: FastifyRequest<{ Querystring: UserQuerystring }>, reply: FastifyReply) => {
+    async (request: FastifyRequest<{ Querystring: EventListQuerystring }>, reply: FastifyReply) => {
       const userId = requireAuthenticatedUserId(request, reply);
       if (!userId) {
         return;

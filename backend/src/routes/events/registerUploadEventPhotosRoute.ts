@@ -1,13 +1,6 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import {
-  sendError,
-  sendInvalidEvent,
-  sendUploadError,
-} from "../../utils/httpErrors";
-import {
-  EventParams,
-  parseEventId,
-} from "./shared";
+import { sendError, sendFailure, sendInvalidEvent, sendUploadError } from "../../utils/httpErrors";
+import { EventParams, parseEventId } from "./shared";
 import { uploadEventPhotosForUser } from "../../services/photoService";
 import { requireAuthenticatedUserId } from "../../auth/requestAuth";
 
@@ -25,15 +18,14 @@ export function registerUploadEventPhotosRoute(fastify: FastifyInstance) {
         return sendInvalidEvent(reply);
       }
 
-      const isMultipart = request.isMultipart();
-      if (!isMultipart) {
+      if (!request.isMultipart()) {
         return sendError(reply, 400, "INVALID_MULTIPART", "Photos must be sent as multipart/form-data.");
       }
 
       try {
         const result = await uploadEventPhotosForUser(eventId, userId, request.parts());
         if (!result.ok) {
-          return sendError(reply, result.error.statusCode, result.error.error, result.error.message);
+          return sendFailure(reply, result.error);
         }
 
         return reply.status(201).send({ photos: result.value });

@@ -1,40 +1,13 @@
 import { getUserById, getUserLookupByEmail } from "../db/queries/authQueries";
-import { all, run } from "../db/sqlite";
+import { selectSharedEmails, selectUsersByEmails } from "../db/queries/shareQueries";
+import { EventVisibility, normalizeEventVisibility } from "./eventModel";
 import { failure, ServiceResult, success } from "./serviceResult";
 import { isValidEmail, normalizeEmail } from "../utils/validators";
-
-export const PRIVATE_VISIBILITY = "private";
-export const SHARE_WITH_VISIBILITY = "share_with";
-
-export type EventVisibility = typeof PRIVATE_VISIBILITY | typeof SHARE_WITH_VISIBILITY;
-
-type ShareUserRow = {
-  id: number;
-  email: string;
-};
-
-type EventShareRow = {
-  event_id: string;
-  email: string;
-};
 
 type ResolvedShareRecipients = {
   visibility: EventVisibility;
   recipientUserIds: number[];
-  recipientEmails: string[];
 };
-
-export function normalizeEventVisibility(value: unknown): EventVisibility {
-  return value === SHARE_WITH_VISIBILITY ? SHARE_WITH_VISIBILITY : PRIVATE_VISIBILITY;
-}
-
-function normalizeSharedEmails(value: unknown): string[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value.map((entry) => normalizeEmail(entry)).filter(Boolean);
-}
 
 export async function resolveShareRecipients(input: {
   ownerUserId: number;
@@ -42,12 +15,8 @@ export async function resolveShareRecipients(input: {
   sharedWithEmails?: unknown;
 }): Promise<ServiceResult<ResolvedShareRecipients>> {
   const visibility = normalizeEventVisibility(input.visibility);
-  if (visibility === PRIVATE_VISIBILITY) {
-    return success({
-      visibility,
-      recipientUserIds: [],
-      recipientEmails: [],
-    });
+  if (visibility === EventVisibility.Private) {
+    return success({ visibility, recipientUserIds: [] });
   }
 
   const owner = await getUserById(input.ownerUserId);
@@ -55,7 +24,9 @@ export async function resolveShareRecipients(input: {
     return failure(400, "INVALID_USER", "A valid userId is required.");
   }
 
-  const normalizedEmails = normalizeSharedEmails(input.sharedWithEmails);
+  const normalizedEmails = Array.isArray(input.sharedWithEmails)
+    ? input.sharedWithEmails.map((entry) => normalizeEmail(entry)).filter(Boolean)
+    : [];
   if (normalizedEmails.length === 0) {
     return failure(400, "MISSING_SHARED_RECIPIENTS", "Add at least one existing email to share this event.");
   }
@@ -73,60 +44,25 @@ export async function resolveShareRecipients(input: {
     return failure(400, "SELF_SHARE_NOT_ALLOWED", "You cannot share an event with your own email.");
   }
 
-  const resolvedUsers = (await all(
-    `SELECT id, email
-     FROM users
-     WHERE email IN (${uniqueEmails.map(() => "?").join(",")})`,
-    uniqueEmails,
-  )) as ShareUserRow[];
-
+  const resolvedUsers = await selectUsersByEmails(uniqueEmails);
   if (resolvedUsers.length !== uniqueEmails.length) {
     return failure(400, "SHARED_USER_NOT_FOUND", "Every shared email must belong to an existing user.");
   }
 
-  const resolvedUsersByEmail = new Map(resolvedUsers.map((user) => [user.email, user]));
-  const orderedUsers = uniqueEmails
-    .map((email) => resolvedUsersByEmail.get(email))
-    .filter((user): user is ShareUserRow => Boolean(user));
-
+  const userIdByEmail = new Map(resolvedUsers.map((user) => [user.email, user.id]));
   return success({
     visibility,
-    recipientUserIds: orderedUsers.map((user) => user.id),
-    recipientEmails: orderedUsers.map((user) => user.email),
+    recipientUserIds: uniqueEmails.flatMap((email) => userIdByEmail.get(email) ?? []),
   });
 }
 
-export async function syncEventShares(eventId: string, recipientUserIds: number[]): Promise<void> {
-  await run("DELETE FROM event_shares WHERE event_id = ?", [eventId]);
-
-  for (const recipientUserId of recipientUserIds) {
-    await run(
-      `INSERT INTO event_shares (event_id, shared_with_user_id)
-       VALUES (?, ?)`,
-      [eventId, recipientUserId],
-    );
-  }
-}
-
 export async function getSharedEmailsByEventIds(eventIds: string[]): Promise<Map<string, string[]>> {
-  if (eventIds.length === 0) {
-    return new Map();
-  }
-
-  const rows = (await all(
-    `SELECT event_shares.event_id, users.email
-     FROM event_shares
-     INNER JOIN users ON users.id = event_shares.shared_with_user_id
-     WHERE event_shares.event_id IN (${eventIds.map(() => "?").join(",")})
-     ORDER BY users.email ASC`,
-    eventIds,
-  )) as EventShareRow[];
-
   const sharedEmailsByEvent = new Map<string, string[]>();
-  for (const row of rows) {
-    const currentEmails = sharedEmailsByEvent.get(row.event_id) ?? [];
-    currentEmails.push(row.email);
-    sharedEmailsByEvent.set(row.event_id, currentEmails);
+
+  for (const row of await selectSharedEmails(eventIds)) {
+    const emails = sharedEmailsByEvent.get(row.event_id) ?? [];
+    emails.push(row.email);
+    sharedEmailsByEvent.set(row.event_id, emails);
   }
 
   return sharedEmailsByEvent;

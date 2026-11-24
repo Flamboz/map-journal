@@ -1,18 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { lookupShareableUserEmail, type EventVisibility } from "../map/api";
-import { useMapAuth } from "../map/MapAuthContext";
+import { type UseFormReturn, useWatch } from "react-hook-form";
+import { lookupShareableUserEmail } from "../../lib/api";
+import type { EventFormState } from "../../lib/eventForm";
+import { useAuthSession } from "../../lib/useAuthSession";
 
 type EventVisibilityFieldsProps = {
-  authToken?: string | null;
-  currentUserEmail?: string | null;
-  visibility: EventVisibility;
-  sharedWithEmails: string[];
-  sharedWithError?: string;
+  form: UseFormReturn<EventFormState>;
   disabled?: boolean;
-  onVisibilityChange: (visibility: EventVisibility) => void;
-  onSharedWithEmailsChange: (sharedWithEmails: string[]) => void;
 };
 
 const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -43,19 +39,19 @@ function persistRecentEmail(email: string): string[] {
   }
 }
 
-export function EventVisibilityFields({
-  authToken,
-  currentUserEmail,
-  visibility,
-  sharedWithEmails,
-  sharedWithError,
-  disabled = false,
-  onVisibilityChange,
-  onSharedWithEmailsChange,
-}: EventVisibilityFieldsProps) {
-  const mapAuth = useMapAuth();
-  const resolvedAuthToken = authToken ?? mapAuth.authToken;
-  const resolvedCurrentUserEmail = currentUserEmail ?? mapAuth.currentUserEmail;
+export function EventVisibilityFields({ form, disabled = false }: EventVisibilityFieldsProps) {
+  const { authToken, currentUserEmail } = useAuthSession();
+  const visibility = useWatch({ control: form.control, name: "visibility" });
+  const sharedWithEmails = useWatch({ control: form.control, name: "sharedWithEmails" });
+  const sharedWithError = form.formState.errors.sharedWithEmails?.message;
+
+  function handleVisibilityChange(nextVisibility: EventFormState["visibility"]) {
+    form.setValue("visibility", nextVisibility, { shouldDirty: true, shouldValidate: true });
+  }
+
+  function setSharedWithEmails(nextSharedWithEmails: string[]) {
+    form.setValue("sharedWithEmails", nextSharedWithEmails, { shouldDirty: true, shouldValidate: true });
+  }
   const [pendingEmail, setPendingEmail] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
@@ -83,12 +79,12 @@ export function EventVisibilityFields({
       return;
     }
 
-    if (!resolvedAuthToken) {
+    if (!authToken) {
       setAddError("You need to sign in before sharing events.");
       return;
     }
 
-    if (resolvedCurrentUserEmail && normalizedEmail === normalizeEmail(resolvedCurrentUserEmail)) {
+    if (currentUserEmail && normalizedEmail === normalizeEmail(currentUserEmail)) {
       setAddError("You cannot share an event with your own email.");
       return;
     }
@@ -102,13 +98,13 @@ export function EventVisibilityFields({
     setAddError(null);
 
     try {
-      const existingEmail = await lookupShareableUserEmail(resolvedAuthToken, normalizedEmail);
+      const existingEmail = await lookupShareableUserEmail(authToken, normalizedEmail);
       if (!existingEmail) {
         setAddError("Only registered users can be added.");
         return;
       }
 
-      onSharedWithEmailsChange([...sharedWithEmails, existingEmail]);
+      setSharedWithEmails([...sharedWithEmails, existingEmail]);
       setRecentEmails(persistRecentEmail(existingEmail));
       setPendingEmail("");
       setShowSuggestions(false);
@@ -120,7 +116,7 @@ export function EventVisibilityFields({
   }
 
   function removeRecipient(emailToRemove: string) {
-    onSharedWithEmailsChange(sharedWithEmails.filter((email) => email !== emailToRemove));
+    setSharedWithEmails(sharedWithEmails.filter((email) => email !== emailToRemove));
   }
 
   return (
@@ -132,7 +128,7 @@ export function EventVisibilityFields({
         <select
           id="event-visibility"
           value={visibility}
-          onChange={(event) => onVisibilityChange(event.target.value === "share_with" ? "share_with" : "private")}
+          onChange={(event) => handleVisibilityChange(event.target.value === "share_with" ? "share_with" : "private")}
           disabled={disabled}
           className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
         >

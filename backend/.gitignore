@@ -36,3 +36,5 @@ data.sqlite
 # typescript
 *.tsbuildinfo
 
+
+package-lock.json

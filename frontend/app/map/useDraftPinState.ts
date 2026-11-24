@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react";
-import { createEvent, fetchReverseGeocodeAddress, type MapEvent, type PlaceSearchResult, uploadEventPhotos } from "./api";
+import { createEvent, fetchReverseGeocodeAddress, type MapEvent, type PlaceSearchResult, uploadEventPhotos } from "../../lib/api";
+import { getApiErrorMessage } from "../../lib/api/errors";
+import type { EventFormState } from "../../lib/eventForm";
 import { formatShortAddress } from "./mapViewHelpers";
-import type { DraftSaveStatus, EventFormState } from "./mapViewTypes";
-
-type Coordinates = {
-  lat: number;
-  lng: number;
-};
+import type { Coordinates, DraftSaveStatus } from "./mapViewTypes";
 
 type UseDraftPinStateArgs = {
   authToken: string | null;
@@ -14,7 +11,7 @@ type UseDraftPinStateArgs = {
   onDraftOpened?: () => void;
 };
 
-type UseDraftPinStateResult = {
+export type DraftPinState = {
   draftPosition: Coordinates | null;
   draftAddress: string | null;
   isResolvingAddress: boolean;
@@ -32,7 +29,7 @@ export function useDraftPinState({
   authToken,
   onEventSaved,
   onDraftOpened,
-}: UseDraftPinStateArgs): UseDraftPinStateResult {
+}: UseDraftPinStateArgs): DraftPinState {
   const [draftPosition, setDraftPosition] = useState<Coordinates | null>(null);
   const [draftAddress, setDraftAddress] = useState<string | null>(null);
   const [isResolvingAddress, setIsResolvingAddress] = useState(false);
@@ -102,7 +99,7 @@ export function useDraftPinState({
       }
 
       const totalFiles = formState.photos.length;
-      let uploadedPhotos = createdEvent.photos ?? [];
+      let uploadedPhotos = createdEvent.photos;
 
       for (const [fileIndex, file] of formState.photos.entries()) {
         const completedFiles = fileIndex;
@@ -137,7 +134,7 @@ export function useDraftPinState({
       }
 
       resetDraftState();
-    } catch {
+    } catch (error) {
       setSaveStatus(null);
 
       if (createdEvent) {
@@ -145,7 +142,7 @@ export function useDraftPinState({
         return;
       }
 
-      setSaveError("Unable to save event. Please try again.");
+      setSaveError(getApiErrorMessage(error, "Unable to save event. Please try again."));
     } finally {
       setIsSaving(false);
     }
@@ -171,7 +168,7 @@ export function useDraftPinState({
           return;
         }
 
-        setDraftAddress(formatShortAddress(address ?? undefined));
+        setDraftAddress(formatShortAddress(address));
       } catch {
         if (!abortController.signal.aborted) {
           setDraftAddress(null);

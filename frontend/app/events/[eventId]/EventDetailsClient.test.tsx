@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeMapEvent } from "../../../test/fixtures";
 import EventDetailsClient from "./EventDetailsClient";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createApiClientError } from "../../map/apiErrors";
+import { createApiClientError } from "../../../lib/api/errors";
 import {
   deleteEventPhoto,
   deleteEvent,
@@ -11,7 +12,14 @@ import {
   fetchEventById,
   updateEvent,
   uploadEventPhotos,
-} from "../../map/api";
+} from "../../../lib/api";
+
+vi.mock("next-auth/react", () => ({
+  useSession: () => ({
+    status: "authenticated",
+    data: { accessToken: "token-1", user: { email: "owner@example.com" } },
+  }),
+}));
 
 vi.mock("next/navigation", () => ({
   usePathname: vi.fn(),
@@ -19,7 +27,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: vi.fn(),
 }));
 
-vi.mock("../../map/api", () => ({
+vi.mock("../../../lib/api", () => ({
   deleteEventPhoto: vi.fn(),
   fetchAllowedLabels: vi.fn(),
   fetchAllowedVisitCompanies: vi.fn(),
@@ -66,11 +74,9 @@ vi.mock("./EventPhotosCarousel", () => ({
 }));
 
 const defaultClientShellProps = {
-  authToken: "token-1",
-  currentUserEmail: null,
-  readOnlyContentId: "event-read-only",
-  mediaContentId: "event-media",
-} as const;
+  readOnlyView: <p>Read-only details</p>,
+  mediaPlaceholder: <p>Loading attachments</p>,
+};
 
 it("sends staged photo deletions on save", async () => {
   const eventId = "550e8400-e29b-41d4-a716-446655440001";
@@ -87,71 +93,11 @@ it("sends staged photo deletions on save", async () => {
     createdAt: "2026-03-01T10:01:00.000Z",
   };
 
-  vi.mocked(fetchEventById).mockResolvedValue({
-    id: eventId,
-    user_id: 1,
-    title: "River Walk",
-    name: "River Walk",
-    startDate: "2026-03-01",
-    endDate: null,
-    description: "",
-    rating: 7,
-    labels: [],
-    visitCompany: "",
-    lat: 50.45,
-    lng: 30.52,
-    created_at: "2026-03-01T10:00:00.000Z",
-    photos: [photo1, photo2],
-    samePinEventIds: [eventId],
-    accessLevel: "owner",
-    visibility: "private",
-    ownerEmail: "",
-    sharedWithEmails: [],
-  });
+  vi.mocked(fetchEventById).mockResolvedValue(makeMapEvent({ id: eventId, rating: 7, photos: [photo1, photo2], samePinEventIds: [eventId], ownerEmail: "" }));
 
-  vi.mocked(updateEvent).mockResolvedValue({
-    id: eventId,
-    user_id: 1,
-    title: "River Walk",
-    name: "River Walk",
-    startDate: "2026-03-01",
-    endDate: null,
-    description: "",
-    rating: 7,
-    labels: [],
-    visitCompany: "",
-    lat: 50.45,
-    lng: 30.52,
-    created_at: "2026-03-01T10:00:00.000Z",
-    photos: [photo2],
-    samePinEventIds: [eventId],
-    accessLevel: "owner",
-    visibility: "private",
-    ownerEmail: "",
-    sharedWithEmails: [],
-  });
+  vi.mocked(updateEvent).mockResolvedValue(makeMapEvent({ id: eventId, rating: 7, photos: [photo2], samePinEventIds: [eventId], ownerEmail: "" }));
 
-  const initialEvent = {
-    id: eventId,
-    user_id: 1,
-    title: "River Walk",
-    name: "River Walk",
-    startDate: "2026-03-01",
-    endDate: null,
-    description: "",
-    rating: 7,
-    labels: [],
-    visitCompany: "",
-    lat: 50.45,
-    lng: 30.52,
-    created_at: "2026-03-01T10:00:00.000Z",
-    photos: [photo1, photo2],
-    samePinEventIds: [eventId],
-    accessLevel: "owner" as const,
-    visibility: "private" as const,
-    ownerEmail: "",
-    sharedWithEmails: [],
-  };
+  const initialEvent = makeMapEvent({ id: eventId, rating: 7, photos: [photo1, photo2], samePinEventIds: [eventId], ownerEmail: "" });
 
   render(<EventDetailsClient initialEvent={initialEvent} {...defaultClientShellProps} />);
 
@@ -185,71 +131,11 @@ it("stages preview during edit and applies on save", async () => {
     createdAt: "2026-03-01T10:01:00.000Z",
   };
 
-  vi.mocked(fetchEventById).mockResolvedValue({
-    id: eventId,
-    user_id: 1,
-    title: "River Walk",
-    name: "River Walk",
-    startDate: "2026-03-01",
-    endDate: null,
-    description: "",
-    rating: 7,
-    labels: [],
-    visitCompany: "",
-    lat: 50.45,
-    lng: 30.52,
-    created_at: "2026-03-01T10:00:00.000Z",
-    photos: [photo1, photo2],
-    samePinEventIds: [eventId],
-    accessLevel: "owner",
-    visibility: "private",
-    ownerEmail: "",
-    sharedWithEmails: [],
-  });
+  vi.mocked(fetchEventById).mockResolvedValue(makeMapEvent({ id: eventId, rating: 7, photos: [photo1, photo2], samePinEventIds: [eventId], ownerEmail: "" }));
 
-  vi.mocked(updateEvent).mockResolvedValue({
-    id: eventId,
-    user_id: 1,
-    title: "River Walk",
-    name: "River Walk",
-    startDate: "2026-03-01",
-    endDate: null,
-    description: "",
-    rating: 7,
-    labels: [],
-    visitCompany: "",
-    lat: 50.45,
-    lng: 30.52,
-    created_at: "2026-03-01T10:00:00.000Z",
-    photos: [photo2, photo1],
-    samePinEventIds: [eventId],
-    accessLevel: "owner",
-    visibility: "private",
-    ownerEmail: "",
-    sharedWithEmails: [],
-  });
+  vi.mocked(updateEvent).mockResolvedValue(makeMapEvent({ id: eventId, rating: 7, photos: [photo2, photo1], samePinEventIds: [eventId], ownerEmail: "" }));
 
-  const initialEvent = {
-    id: eventId,
-    user_id: 1,
-    title: "River Walk",
-    name: "River Walk",
-    startDate: "2026-03-01",
-    endDate: null,
-    description: "",
-    rating: 7,
-    labels: [],
-    visitCompany: "",
-    lat: 50.45,
-    lng: 30.52,
-    created_at: "2026-03-01T10:00:00.000Z",
-    photos: [photo1, photo2],
-    samePinEventIds: [eventId],
-    accessLevel: "owner" as const,
-    visibility: "private" as const,
-    ownerEmail: "",
-    sharedWithEmails: [],
-  };
+  const initialEvent = makeMapEvent({ id: eventId, rating: 7, photos: [photo1, photo2], samePinEventIds: [eventId], ownerEmail: "" });
 
   render(<EventDetailsClient initialEvent={initialEvent} {...defaultClientShellProps} />);
 
@@ -281,27 +167,7 @@ describe("EventDetailsClient delete flow", () => {
     get: vi.fn((key: string) => currentSearchParams.get(key)),
     toString: vi.fn(() => currentSearchParams.toString()),
   };
-  const resolvedEvent = {
-    id: eventId,
-    user_id: 1,
-    title: "River Walk",
-    name: "River Walk",
-    startDate: "2026-03-01",
-    endDate: null,
-    description: "",
-    rating: 7,
-    labels: [],
-    visitCompany: "",
-    lat: 50.45,
-    lng: 30.52,
-    created_at: "2026-03-01T10:00:00.000Z",
-    photos: [],
-    samePinEventIds: [eventId],
-    accessLevel: "owner" as const,
-    visibility: "private" as const,
-    ownerEmail: "",
-    sharedWithEmails: [],
-  };
+  const resolvedEvent = makeMapEvent({ id: eventId, rating: 7, photos: [], samePinEventIds: [eventId], ownerEmail: "" });
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -327,27 +193,7 @@ describe("EventDetailsClient delete flow", () => {
     vi.mocked(deleteEvent).mockResolvedValue(undefined);
   });
 
-  const initialEvent = {
-    id: eventId,
-    user_id: 1,
-    title: "River Walk",
-    name: "River Walk",
-    startDate: "2026-03-01",
-    endDate: null,
-    description: "",
-    rating: 7,
-    labels: [],
-    visitCompany: "",
-    lat: 50.45,
-    lng: 30.52,
-    created_at: "2026-03-01T10:00:00.000Z",
-    photos: [],
-    samePinEventIds: [eventId],
-    accessLevel: "owner" as const,
-    visibility: "private" as const,
-    ownerEmail: "",
-    sharedWithEmails: [],
-  };
+  const initialEvent = makeMapEvent({ id: eventId, rating: 7, photos: [], samePinEventIds: [eventId], ownerEmail: "" });
 
   it("opens delete confirmation modal when user clicks delete", async () => {
     render(<EventDetailsClient initialEvent={initialEvent} {...defaultClientShellProps} />);

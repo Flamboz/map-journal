@@ -1,26 +1,18 @@
-import type React from "react";
-import type { FieldErrors, UseFormRegister } from "react-hook-form";
-import type { EventFormState } from "../map/mapViewTypes";
+"use client";
 
-type SharedFieldProps = {
-  register: UseFormRegister<EventFormState>;
-  errors: FieldErrors<EventFormState>;
+import { type ChangeEvent, useState } from "react";
+import { type UseFormReturn, useWatch } from "react-hook-form";
+import type { EventFormState } from "../../lib/eventForm";
+import StarRating from "./StarRating";
+
+type EventFieldProps = {
+  form: UseFormReturn<EventFormState>;
 };
 
-type DateRangeFieldProps = SharedFieldProps & {
-  startDateMin: string;
-  onStartDateChange: (startDate: string) => void;
-};
-
-type LabelsFieldProps = {
+type LabelsPickerProps = {
   labelOptions: string[];
   selectedLabels: string[];
   onLabelsChange: (labels: string[]) => void;
-};
-
-type VisitCompanyFieldProps = {
-  register: UseFormRegister<EventFormState>;
-  visitCompanyOptions: string[];
 };
 
 type FieldLabelProps = {
@@ -38,7 +30,12 @@ function FieldLabel({ htmlFor, text, required = false }: FieldLabelProps) {
   );
 }
 
-export function EventNameField({ register, errors }: SharedFieldProps) {
+export function EventNameField({ form }: EventFieldProps) {
+  const {
+    register,
+    formState: { errors },
+  } = form;
+
   return (
     <div>
       <FieldLabel htmlFor="event-name" text="Name" required />
@@ -52,7 +49,23 @@ export function EventNameField({ register, errors }: SharedFieldProps) {
   );
 }
 
-export function EventDateRangeFields({ register, errors, startDateMin, onStartDateChange }: DateRangeFieldProps) {
+export function EventDateRangeFields({ form }: EventFieldProps) {
+  const {
+    register,
+    getValues,
+    setValue,
+    control,
+    formState: { errors },
+  } = form;
+  const startDate = useWatch({ control, name: "startDate" });
+
+  function handleStartDateChange(nextStartDate: string) {
+    const endDate = getValues("endDate");
+    if (endDate && nextStartDate && endDate < nextStartDate) {
+      setValue("endDate", "", { shouldValidate: true, shouldDirty: true });
+    }
+  }
+
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div>
@@ -62,7 +75,7 @@ export function EventDateRangeFields({ register, errors, startDateMin, onStartDa
           type="date"
           lang="en-GB"
           {...register("startDate", {
-            onChange: (event: React.ChangeEvent<HTMLInputElement>) => onStartDateChange(event.target.value),
+            onChange: (event: ChangeEvent<HTMLInputElement>) => handleStartDateChange(event.target.value),
           })}
           className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
         />
@@ -75,7 +88,7 @@ export function EventDateRangeFields({ register, errors, startDateMin, onStartDa
           id="event-end-date"
           type="date"
           lang="en-GB"
-          min={startDateMin || undefined}
+          min={startDate || undefined}
           {...register("endDate")}
           className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
         />
@@ -85,7 +98,9 @@ export function EventDateRangeFields({ register, errors, startDateMin, onStartDa
   );
 }
 
-export function EventDescriptionField({ register }: Pick<SharedFieldProps, "register">) {
+export function EventDescriptionField({ form }: EventFieldProps) {
+  const { register } = form;
+
   return (
     <div>
       <FieldLabel htmlFor="event-description" text="Description" />
@@ -104,7 +119,7 @@ export function EventDescriptionField({ register }: Pick<SharedFieldProps, "regi
   );
 }
 
-export function EventLabelsField({ labelOptions, selectedLabels, onLabelsChange }: LabelsFieldProps) {
+export function EventLabelsPicker({ labelOptions, selectedLabels, onLabelsChange }: LabelsPickerProps) {
   return (
     <div>
       <p className="mb-2 text-sm font-semibold tracking-wide text-slate-700">Labels</p>
@@ -138,7 +153,39 @@ export function EventLabelsField({ labelOptions, selectedLabels, onLabelsChange 
   );
 }
 
-export function EventVisitCompanyField({ register, visitCompanyOptions }: VisitCompanyFieldProps) {
+export function EventLabelsField({ form, labelOptions }: EventFieldProps & { labelOptions: string[] }) {
+  const selectedLabels = useWatch({ control: form.control, name: "labels" });
+
+  return (
+    <EventLabelsPicker
+      labelOptions={labelOptions}
+      selectedLabels={selectedLabels}
+      onLabelsChange={(labels) => form.setValue("labels", labels, { shouldDirty: true })}
+    />
+  );
+}
+
+export function EventRatingField({ form, allowClear = false }: EventFieldProps & { allowClear?: boolean }) {
+  const [hoveredRating, setHoveredRating] = useState<number | null>(null);
+  const rating = useWatch({ control: form.control, name: "rating" });
+
+  return (
+    <div>
+      <p className="mb-1 text-sm font-semibold text-slate-800">Rating</p>
+      <StarRating
+        rating={rating}
+        hoveredRating={hoveredRating}
+        onHoveredRatingChange={setHoveredRating}
+        onRatingChange={(rating) => form.setValue("rating", rating, { shouldDirty: true })}
+        allowClear={allowClear}
+      />
+    </div>
+  );
+}
+
+export function EventVisitCompanyField({ form, visitCompanyOptions }: EventFieldProps & { visitCompanyOptions: string[] }) {
+  const { register } = form;
+
   return (
     <div>
       <FieldLabel htmlFor="event-visit-company" text="Visit company" />

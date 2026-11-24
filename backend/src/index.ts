@@ -30,4 +30,3 @@ async function start() {
 }
 
 start();
-// server started in start()

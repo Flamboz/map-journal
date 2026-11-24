@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ChangeEvent, useEffect, useState } from "react";
 import Image from "next/image";
-import type { MapEventPhoto } from "../../map/api";
+import type { MapEventPhoto } from "../../../lib/api";
 import { getVideoPosterSrc, isVideoMedia } from "../../../lib/media";
 import AttachmentViewerModal from "./AttachmentViewerModal";
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, TrashIcon } from "../../components/icons";
 
 type EventPhotosCarouselProps = {
   photos: MapEventPhoto[];
   eventName: string;
   isUpdatingPhotos?: boolean;
-  onAddPhotos?: (files: File[]) => void | Promise<void>;
-  onDeletePhoto?: (photoId: string) => void | Promise<void>;
-  onSetPreviewPhoto?: (photoId: string) => void | Promise<void>;
+  onAddPhotos?: (files: File[]) => Promise<void>;
+  onDeletePhoto?: (photoId: string) => void;
+  onSetPreviewPhoto?: (photoId: string) => void;
 };
 
 export default function EventPhotosCarousel({
@@ -36,26 +37,14 @@ export default function EventPhotosCarousel({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isModalOpen]);
 
-  async function handleAddPhotos(event: React.ChangeEvent<HTMLInputElement>) {
-    if (!onAddPhotos) {
-      console.debug("EventPhotosCarousel: onAddPhotos not provided");
-      return;
-    }
-
+  async function handleAddPhotos(event: ChangeEvent<HTMLInputElement>) {
     const files = event.target.files ? Array.from(event.target.files) : [];
-    if (files.length === 0) {
+    if (!onAddPhotos || files.length === 0) {
       return;
     }
-
-    console.debug("EventPhotosCarousel: picked files", files.map((f) => f.name));
 
     try {
-      const result = onAddPhotos(files);
-      if (result && typeof (result).then === "function") {
-        await result;
-      }
-    } catch (error) {
-      console.error("EventPhotosCarousel: upload error", error);
+      await onAddPhotos(files);
     } finally {
       // reset input so the same file can be re-picked later
       event.target.value = "";
@@ -63,29 +52,17 @@ export default function EventPhotosCarousel({
   }
 
   function handleDeleteCurrentPhoto() {
-    if (!onDeletePhoto || photos.length === 0) {
-      return;
-    }
-
     const currentPhoto = photos[safePhotoIndex];
-    if (!currentPhoto) {
-      return;
+    if (onDeletePhoto && currentPhoto) {
+      onDeletePhoto(currentPhoto.id);
     }
-
-    void onDeletePhoto(currentPhoto.id);
   }
 
   function handleSetCurrentPhotoAsPreview() {
-    if (!onSetPreviewPhoto || photos.length === 0) {
-      return;
-    }
-
     const currentPhoto = photos[safePhotoIndex];
-    if (!currentPhoto) {
-      return;
+    if (onSetPreviewPhoto && currentPhoto && !isUpdatingPhotos && safePhotoIndex !== 0) {
+      onSetPreviewPhoto(currentPhoto.id);
     }
-
-    void onSetPreviewPhoto(currentPhoto.id);
   }
 
   if (photos.length === 0) {
@@ -102,9 +79,7 @@ export default function EventPhotosCarousel({
         </div>
         {onAddPhotos && (
           <label className="absolute right-4 bottom-4 z-30 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-lg cursor-pointer">
-            <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <PlusIcon />
             <span>Add attachment</span>
             <input
               type="file"
@@ -168,9 +143,7 @@ export default function EventPhotosCarousel({
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/30 to-transparent pointer-events-none rounded-b-2xl" />
         {onAddPhotos && (
           <label className="absolute right-4 bottom-4 z-30 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-lg cursor-pointer">
-            <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <PlusIcon />
             <span>Add attachment</span>
             <input
               type="file"
@@ -191,13 +164,7 @@ export default function EventPhotosCarousel({
             disabled={isUpdatingPhotos}
             className="absolute left-3 top-3 z-50 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[color:var(--danger)] text-white hover:bg-[color:var(--danger-strong)] disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-red-200 shadow"
           >
-            <svg aria-hidden="true" className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 6h18" />
-              <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-              <path d="M19 6l-1 13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-              <line x1="10" y1="11" x2="10" y2="17" />
-              <line x1="14" y1="11" x2="14" y2="17" />
-            </svg>
+            <TrashIcon className="h-5 w-5 text-white" />
           </button>
         )}
 
@@ -205,7 +172,7 @@ export default function EventPhotosCarousel({
           <button
             type="button"
             aria-label="Set as preview"
-            onClick={() => { if (isCurrentPreview || isUpdatingPhotos) return; void handleSetCurrentPhotoAsPreview(); }}
+            onClick={handleSetCurrentPhotoAsPreview}
             disabled={isUpdatingPhotos}
             className={`absolute right-3 top-3 z-50 inline-flex h-10 items-center gap-2 rounded-full px-3 py-1 text-sm font-medium shadow focus:outline-none focus:ring-2 ${isCurrentPreview ? 'bg-[color:var(--preview-bg)] text-[color:var(--preview-text)] hover:bg-[color:var(--preview-bg)] focus:ring-[color:var(--preview-hover)]' : 'bg-[color:var(--preview-bg)] text-[color:var(--preview-text)] hover:bg-[color:var(--preview-hover)] focus:ring-[color:var(--preview-hover)]'} ${isUpdatingPhotos ? 'opacity-60 pointer-events-none' : ''}`}
           >
@@ -237,9 +204,7 @@ export default function EventPhotosCarousel({
               onClick={showPreviousPhoto}
               className="absolute left-3 top-1/2 z-20 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 border border-gray-100 text-amber-700 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
               >
-                <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M15 18l-6-6 6-6" />
-                </svg>
+                <ChevronLeftIcon />
               </button>
             <button
               type="button"
@@ -247,9 +212,7 @@ export default function EventPhotosCarousel({
               onClick={showNextPhoto}
               className="absolute right-3 top-1/2 z-20 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 border border-gray-100 text-amber-700 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
             >
-              <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
+              <ChevronRightIcon />
             </button>
           </>
         )}
@@ -258,18 +221,8 @@ export default function EventPhotosCarousel({
         <div className="mt-4 flex items-center justify-between">
         <p className="text-sm text-gray-600">Attachment {safePhotoIndex + 1} of {photos.length}</p>
 
-        <div className="flex items-center gap-2">
-        { /* floating add button moved into image area above */ }
-
-        {/* Set-as-preview button moved into image area (top-right) */}
-
-        {/* Delete button moved into the image area (top-left) */}
-
         {isUpdatingPhotos && <span className="text-sm text-gray-600">Updating attachments...</span>}
-        </div>
       </div>
-
-      {/* Floating add-photo button moved into the image area; duplicate removed. */}
 
       {isModalOpen && (
         <AttachmentViewerModal

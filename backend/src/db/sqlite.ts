@@ -5,7 +5,7 @@ import path from "path";
 const DB_PATH = process.env.SQLITE_PATH || path.join(process.cwd(), "data.sqlite");
 
 type SqlParams = readonly SqlValue[];
-type SqlRow = Record<string, SqlValue>;
+type SqlRow = object;
 type RunResult = { lastID: number | null };
 
 let SQL: SqlJsStatic | null = null;
@@ -32,15 +32,6 @@ async function init() {
     );
   `);
 
-  await run(`
-    CREATE TABLE IF NOT EXISTS profiles (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      bio TEXT DEFAULT '',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
-  `);
-
   await ensureEventsAndPhotosSchema();
 
   await run(`
@@ -57,15 +48,16 @@ async function init() {
 }
 
 async function ensureColumn(tableName: string, columnSql: string) {
-  try {
-    await run(`ALTER TABLE ${tableName} ADD COLUMN ${columnSql};`);
-  } catch {
-    // Column already exists.
+  const columnName = columnSql.split(" ")[0];
+  if ((await getTableColumns(tableName)).includes(columnName)) {
+    return;
   }
+
+  await run(`ALTER TABLE ${tableName} ADD COLUMN ${columnSql};`);
 }
 
 async function tableExists(tableName: string): Promise<boolean> {
-  const row = await get<{ name?: string }>(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [tableName]);
+  const row = await get<{ name?: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", [tableName]);
   return Boolean(row?.name);
 }
 
@@ -103,6 +95,9 @@ async function createEventPhotosTable() {
       event_id TEXT NOT NULL,
       file_path TEXT NOT NULL,
       sort_order INTEGER DEFAULT 0,
+      mime_type TEXT,
+      original_name TEXT,
+      size_bytes INTEGER,
       created_at TEXT DEFAULT (datetime('now')),
       FOREIGN KEY(event_id) REFERENCES events(id)
     );
@@ -199,16 +194,6 @@ async function ensureEventsAndPhotosSchema() {
   await run(`
     CREATE INDEX IF NOT EXISTS idx_event_shares_event_id ON event_shares(event_id);
   `);
-
-  await run(`
-    CREATE TABLE IF NOT EXISTS geocode_cache (
-      key TEXT PRIMARY KEY,
-      lat REAL NOT NULL,
-      lon REAL NOT NULL,
-      city TEXT DEFAULT '',
-      updated_at TEXT DEFAULT (datetime('now'))
-    );
-  `);
 }
 
 function persist() {
@@ -240,7 +225,7 @@ function run(sql: string, params: SqlParams = []): Promise<RunResult> {
   }
 }
 
-function get<TRow extends SqlRow = SqlRow>(sql: string, params: SqlParams = []): Promise<TRow | null> {
+function get<TRow extends SqlRow = Record<string, SqlValue>>(sql: string, params: SqlParams = []): Promise<TRow | null> {
   if (!db) throw new Error("DB not initialized");
   const stmt = db.prepare(sql);
   try {
@@ -254,7 +239,7 @@ function get<TRow extends SqlRow = SqlRow>(sql: string, params: SqlParams = []):
   }
 }
 
-function all<TRow extends SqlRow = SqlRow>(sql: string, params: SqlParams = []): Promise<TRow[]> {
+function all<TRow extends SqlRow = Record<string, SqlValue>>(sql: string, params: SqlParams = []): Promise<TRow[]> {
   if (!db) throw new Error("DB not initialized");
   const stmt = db.prepare(sql);
   const rows: TRow[] = [];

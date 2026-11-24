@@ -1,4 +1,4 @@
-import type { MapEventPhoto } from "../../map/api";
+import type { MapEventPhoto } from "../../../lib/api";
 
 type EventDetailsMediaFallbackProps = {
   photos: MapEventPhoto[];

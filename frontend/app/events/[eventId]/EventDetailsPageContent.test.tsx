@@ -1,32 +1,25 @@
+import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { redirect } from "next/navigation";
-import { fetchEventById } from "../../map/api";
-import { createApiClientError } from "../../map/apiErrors";
+import { fetchEventById } from "../../../lib/api";
+import { createApiClientError } from "../../../lib/api/errors";
+import { makeMapEvent } from "../../../test/fixtures";
 import EventDetailsPageContent from "./EventDetailsPageContent";
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
 }));
 
-vi.mock("../../map/api", () => ({
+vi.mock("../../../lib/api", () => ({
   fetchEventById: vi.fn(),
 }));
 
 vi.mock("./EventDetailsClient", () => ({
-  default: ({
-    initialEvent,
-    authToken,
-    readOnlyContentId,
-    mediaContentId,
-  }: {
-    initialEvent: { id: string; title: string };
-    authToken: string;
-    readOnlyContentId: string;
-    mediaContentId: string;
-  }) => (
+  default: ({ initialEvent, readOnlyView }: { initialEvent: { id: string; name: string }; readOnlyView: ReactNode }) => (
     <div data-testid="event-details-client">
-      {`${initialEvent.id}-${initialEvent.title}-${authToken}-${readOnlyContentId}-${mediaContentId}`}
+      <p>{`${initialEvent.id}-${initialEvent.name}`}</p>
+      {readOnlyView}
     </div>
   ),
 }));
@@ -39,20 +32,14 @@ describe("EventDetailsPageContent", () => {
   it("passes loaded event into details client", async () => {
     const eventId = "550e8400-e29b-41d4-a716-446655440001";
 
-    vi.mocked(fetchEventById).mockResolvedValue({
+    vi.mocked(fetchEventById).mockResolvedValue(makeMapEvent({
       id: eventId,
-      user_id: 1,
-      title: "River Walk",
-      name: "River Walk",
       startDate: "2026-03-01",
       endDate: "2026-03-03",
       description: "A calm evening walk by the river.",
       rating: 8,
       labels: ["Trip", "Lake"],
       visitCompany: "Friends",
-      lat: 50.45,
-      lng: 30.52,
-      created_at: "2026-03-01T10:00:00.000Z",
       samePinEventIds: [
         "550e8400-e29b-41d4-a716-446655440003",
         eventId,
@@ -70,20 +57,18 @@ describe("EventDetailsPageContent", () => {
       visibility: "private",
       ownerEmail: "owner@example.com",
       sharedWithEmails: [],
-    });
+    }));
 
     const view = await EventDetailsPageContent({
       eventId,
       authToken: "token-1",
-      currentUserEmail: null,
     });
 
     render(view);
 
     expect(fetchEventById).toHaveBeenCalledWith(eventId, "token-1");
-    expect(screen.getByTestId("event-details-client")).toHaveTextContent(
-      `${eventId}-River Walk-token-1-event-read-only-${eventId}-event-media-${eventId}`,
-    );
+    expect(screen.getByText(`${eventId}-River Walk`)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "River Walk" })).toBeInTheDocument();
     expect(screen.getByText("Event 2 of 3 at this pin")).toBeInTheDocument();
   });
 
@@ -98,7 +83,6 @@ describe("EventDetailsPageContent", () => {
       EventDetailsPageContent({
         eventId: "550e8400-e29b-41d4-a716-446655440001",
         authToken: "token-1",
-        currentUserEmail: null,
       }),
     ).rejects.toThrow("REDIRECT_TRIGGERED");
 

@@ -1,11 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import {
-  fetchAllowedLabels,
-  fetchAllowedVisitCompanies,
-  fetchLastMapPosition,
-  fetchUserEvents,
-  type MapEvent,
-} from "./api";
+import { fetchLastMapPosition, fetchUserEvents, type MapEvent } from "../../lib/api";
 import { WORLD_CENTER, WORLD_ZOOM } from "./mapViewConstants";
 import type { CenterState } from "./mapViewTypes";
 
@@ -21,8 +15,6 @@ type UseMapBootstrapDataResult = {
   events: MapEvent[];
   setEvents: Dispatch<SetStateAction<MapEvent[]>>;
   eventsError: boolean;
-  labelOptions: string[];
-  visitCompanyOptions: string[];
   globalError: string | null;
 };
 
@@ -34,8 +26,6 @@ export function useMapBootstrapData({
   const [centerState, setCenterState] = useState<CenterState>({ center: WORLD_CENTER, zoom: WORLD_ZOOM });
   const [events, setEvents] = useState<MapEvent[]>([]);
   const [eventsError, setEventsError] = useState(false);
-  const [labelOptions, setLabelOptions] = useState<string[]>([]);
-  const [visitCompanyOptions, setVisitCompanyOptions] = useState<string[]>([]);
   const [globalError, setGlobalError] = useState<string | null>(initialError);
 
   useEffect(() => {
@@ -85,40 +75,12 @@ export function useMapBootstrapData({
     };
   }, [authToken, status]);
 
-  useEffect(() => {
-    let isActive = true;
-
-    Promise.all([fetchAllowedLabels(), fetchAllowedVisitCompanies()])
-      .then(([labels, visitCompanies]) => {
-        if (!isActive) {
-          return;
-        }
-
-        setLabelOptions(labels);
-        setVisitCompanyOptions(visitCompanies);
-      })
-      .catch(() => {
-        if (!isActive) {
-          return;
-        }
-
-        setLabelOptions([]);
-        setVisitCompanyOptions([]);
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
-
   return {
     centerState,
     setCenterState,
     events,
     setEvents,
     eventsError,
-    labelOptions,
-    visitCompanyOptions,
     globalError,
   };
 }

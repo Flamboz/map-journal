@@ -1,6 +1,5 @@
 import { DivIcon, Icon, type LatLngExpression } from "leaflet";
 import { withBasePath } from "../../lib/basePath";
-import type { EventFormState } from "./mapViewTypes";
 
 export const WORLD_CENTER: LatLngExpression = [20, 0];
 export const WORLD_ZOOM = 2;
@@ -45,16 +44,3 @@ export function createMarkerIconWithCount(eventCount: number): DivIcon {
     `,
   });
 }
-
-export const EMPTY_FORM_STATE: EventFormState = {
-  name: "",
-  startDate: "",
-  endDate: "",
-  description: "",
-  rating: null,
-  labels: [],
-  visitCompany: "",
-  photos: [],
-  visibility: "private",
-  sharedWithEmails: [],
-};

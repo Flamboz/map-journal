@@ -3,7 +3,7 @@ import { sendServerError } from "../../utils/httpErrors";
 import { requireAuthenticatedUser } from "../../auth/requestAuth";
 import { findShareableUserByEmail } from "../../services/eventSharing";
 
-type LookupShareUserQuerystring = {
+type LookupShareEventListQuerystring = {
   email?: string;
 };
 
@@ -11,7 +11,7 @@ export function registerLookupShareUserRoute(fastify: FastifyInstance) {
   fastify.get(
     "/events/shareable-users/lookup",
     async (
-      request: FastifyRequest<{ Querystring: LookupShareUserQuerystring }>,
+      request: FastifyRequest<{ Querystring: LookupShareEventListQuerystring }>,
       reply: FastifyReply,
     ) => {
       if (!requireAuthenticatedUser(request, reply)) {

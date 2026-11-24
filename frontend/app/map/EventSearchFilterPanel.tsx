@@ -1,14 +1,15 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { fetchUserEvents, type EventSearchFilters, type MapEvent } from "../../lib/api";
+import { useAuthSession } from "../../lib/useAuthSession";
 import { EventAccessBadge } from "../components/EventAccessBadge";
-import { EventLabelsField } from "../components/EventFormFields";
-import { useMapAuth } from "./MapAuthContext";
-import { fetchUserEvents, type EventSearchFilters, type MapEvent } from "./api";
+import { EventLabelsPicker } from "../components/EventFormFields";
 
 type EventSearchFilterPanelProps = {
   labelOptions: string[];
   visitCompanyOptions: string[];
+  results: MapEvent[];
   onResultsLoaded: (events: MapEvent[]) => void;
   onResultClick: (event: MapEvent) => void;
 };
@@ -16,10 +17,11 @@ type EventSearchFilterPanelProps = {
 export function EventSearchFilterPanel({
   labelOptions,
   visitCompanyOptions,
+  results,
   onResultsLoaded,
   onResultClick,
 }: EventSearchFilterPanelProps) {
-  const { authToken } = useMapAuth();
+  const { authToken } = useAuthSession();
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -28,10 +30,9 @@ export function EventSearchFilterPanel({
   const [isSearchingEvents, setIsSearchingEvents] = useState(false);
   const [showFilters, setShowFilters] = useState(true);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [searchedEvents, setSearchedEvents] = useState<MapEvent[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
-  const noMatchesMessage = "No events match your current search and filters.";
-  const showNoMatchesUnderEvents = searchError === noMatchesMessage;
+  const listedEvents = hasSearched && !searchError ? results : [];
+  const hasNoMatches = hasSearched && !searchError && results.length === 0;
   const hasActiveFilters =
     search.trim().length > 0 ||
     dateFrom.length > 0 ||
@@ -59,16 +60,9 @@ export function EventSearchFilterPanel({
     };
 
     try {
-      const events = await fetchUserEvents(authToken, filters);
-      onResultsLoaded(events);
-      setSearchedEvents(events);
+      onResultsLoaded(await fetchUserEvents(authToken, filters));
       setHasSearched(true);
-
-      if (events.length === 0) {
-        setSearchError("No events match your current search and filters.");
-      }
     } catch {
-      setSearchedEvents([]);
       setHasSearched(true);
       setSearchError("Unable to search events right now.");
     } finally {
@@ -182,7 +176,7 @@ export function EventSearchFilterPanel({
               }}
               className="rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] p-3"
             >
-              <EventLabelsField
+              <EventLabelsPicker
                 labelOptions={labelOptions}
                 selectedLabels={selectedLabels}
                 onLabelsChange={setSelectedLabels}
@@ -216,23 +210,25 @@ export function EventSearchFilterPanel({
         )}
       </form>
 
-      {searchError && !showNoMatchesUnderEvents && <p className="mt-2 text-sm text-red-600">{searchError}</p>}
+      {searchError && <p className="mt-2 text-sm text-red-600">{searchError}</p>}
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col border-t border-[color:var(--border-soft)] pt-3">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-700">Events ({searchedEvents.length})</p>
-        {showNoMatchesUnderEvents && <p className="mt-2 text-sm text-red-600">{searchError}</p>}
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-700">
+          Events ({listedEvents.length})
+        </p>
+        {hasNoMatches && <p className="mt-2 text-sm text-red-600">No events match your current search and filters.</p>}
         {hasSearched ? (
-          searchedEvents.length > 0 ? (
+          listedEvents.length > 0 ? (
             <ul className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1" aria-label="Event search results">
-              {searchedEvents.map((event) => (
+              {listedEvents.map((event) => (
                 <li key={event.id}>
                   <button
                     type="button"
                     onClick={() => onResultClick(event)}
                     className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-left text-sm text-slate-800 transition hover:bg-[color:var(--paper-muted)]"
-                    aria-label={`Open event ${event.title}`}
+                    aria-label={`Open event ${event.name}`}
                   >
-                    <p className="break-words font-medium text-slate-900">{event.title}</p>
+                    <p className="break-words font-medium text-slate-900">{event.name}</p>
                     <div className="mt-2">
                       <EventAccessBadge event={event} />
                     </div>

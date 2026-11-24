@@ -52,7 +52,15 @@ This frontend expects the Fastify backend in `../backend` to be running for API-
 
 ## Project Notes
 
-- Main app routes are under `app/`.
-- Shared UI components are in `components/` and `app/components/`.
-- Map-specific API clients and view logic are in `app/map/`.
-- Test setup is in `test/setup.ts`.
+- Main app routes are under `app/`: the map (home page), `events/[eventId]`, `timeline` and `auth`.
+- UI and hooks shared between routes are in `app/components/`; the app shell is in `components/`.
+- The backend API client is in `lib/api/`; the event form schema is in `lib/eventForm.ts`.
+- Test setup is in `test/setup.ts` and shared fixtures in `test/fixtures.ts`.
+
+## Environment
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:4000` | Backend URL used by the browser |
+| `BACKEND_URL` | | Backend URL used by server rendering, when it differs from the public one |
+| `NEXT_PUBLIC_BASE_PATH` | `/map-journal` | Path the app is served under |

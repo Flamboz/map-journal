@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { makeMapEvent } from "../../test/fixtures";
 import { useMapPreviewNavigation } from "./useMapPreviewNavigation";
 import type { MapEventGroup } from "./mapViewHelpers";
 
@@ -9,10 +10,8 @@ const groupedEvents: MapEventGroup[] = [
     lat: 50.45,
     lng: 30.52,
     events: [
-      {
+      makeMapEvent({
         id: "550e8400-e29b-41d4-a716-446655440001",
-        user_id: 1,
-        title: "One",
         name: "One",
         startDate: "2026-03-01",
         endDate: null,
@@ -22,13 +21,10 @@ const groupedEvents: MapEventGroup[] = [
         visitCompany: "",
         lat: 50.45,
         lng: 30.52,
-        created_at: "2026-03-01T10:00:00.000Z",
         photos: [],
-      },
-      {
+      }),
+      makeMapEvent({
         id: "550e8400-e29b-41d4-a716-446655440002",
-        user_id: 1,
-        title: "Two",
         name: "Two",
         startDate: "2026-03-02",
         endDate: null,
@@ -38,9 +34,8 @@ const groupedEvents: MapEventGroup[] = [
         visitCompany: "",
         lat: 50.45,
         lng: 30.52,
-        created_at: "2026-03-02T10:00:00.000Z",
         photos: [],
-      },
+      }),
     ],
   },
 ];

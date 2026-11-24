@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import type { MapEventPhoto } from "../../map/api";
+import type { MapEventPhoto } from "../../../lib/api";
 import { getVideoPosterSrc, isVideoMedia } from "../../../lib/media";
 import { useDialogFocus } from "../../components/useDialogFocus";
 

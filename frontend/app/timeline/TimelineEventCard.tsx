@@ -1,7 +1,7 @@
 import Link from "next/link";
 import StarRating from "../components/StarRating";
-import type { MapEvent } from "../map/api";
-import { formatEventDateRange } from "../map/mapViewHelpers";
+import type { MapEvent } from "../../lib/api";
+import { formatEventDateRange } from "../../lib/dates";
 import { TimelineEventPhoto } from "./TimelineEventPhoto";
 
 type TimelineEventCardProps = {
@@ -36,7 +36,7 @@ export function TimelineEventCard({ event }: TimelineEventCardProps) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-3 sm:gap-4">
             <div className="min-w-0 flex-1">
-              <h4 className="break-words text-base font-medium text-gray-900 sm:text-lg">{event.title ?? event.name}</h4>
+              <h4 className="break-words text-base font-medium text-gray-900 sm:text-lg">{event.name}</h4>
               <div className="mt-1 text-xs text-gray-500 sm:text-sm">{buildMetaText(event)}</div>
             </div>
 

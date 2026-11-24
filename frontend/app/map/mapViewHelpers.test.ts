@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { makeMapEvent } from "../../test/fixtures";
+import { formatShortAddress, groupEventsByDistance } from "./mapViewHelpers";
+
+const METERS_PER_DEGREE_LATITUDE = 111_320;
+
+function eventMetersNorth(id: string, meters: number) {
+  return makeMapEvent({ id, lat: 50 + meters / METERS_PER_DEGREE_LATITUDE, lng: 30 });
+}
+
+describe("groupEventsByDistance", () => {
+  it("puts events within the radius of a pin's first event on that pin, at its position", () => {
+    const groups = groupEventsByDistance(
+      [eventMetersNorth("anchor", 0), eventMetersNorth("near", 15), eventMetersNorth("far", 100)],
+      20,
+    );
+
+    expect(groups.map((group) => group.events.map((event) => event.id))).toEqual([["anchor", "near"], ["far"]]);
+    expect(groups[0].lat).toBe(50);
+  });
+
+  it("does not chain events that are only close to another member of the pin", () => {
+    const groups = groupEventsByDistance(
+      [eventMetersNorth("anchor", 0), eventMetersNorth("near", 15), eventMetersNorth("chained", 30)],
+      20,
+    );
+
+    expect(groups.map((group) => group.events.map((event) => event.id))).toEqual([["anchor", "near"], ["chained"]]);
+  });
+});
+
+describe("formatShortAddress", () => {
+  it("joins street, number, city and country", () => {
+    expect(formatShortAddress({ road: "Main Street", house_number: "10", town: "Lutsk", country: "Ukraine" })).toBe(
+      "Main Street, 10, Lutsk, Ukraine",
+    );
+  });
+
+  it("returns null when there is nothing to show", () => {
+    expect(formatShortAddress(null)).toBeNull();
+    expect(formatShortAddress({})).toBeNull();
+  });
+});

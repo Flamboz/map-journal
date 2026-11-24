@@ -1,4 +1,4 @@
-import { fetchUserEvents } from "../map/api";
+import { fetchUserEvents } from "../../lib/api";
 import TimelineClient from "./TimelineClient";
 import TimelineList from "./TimelineList";
 import { buildTimelineViewModel } from "./timelineViewModel";

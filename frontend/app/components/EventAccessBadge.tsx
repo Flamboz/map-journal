@@ -1,4 +1,4 @@
-import type { MapEvent } from "../map/api";
+import type { MapEvent } from "../../lib/api";
 
 type EventAccessBadgeProps = {
   event: Pick<MapEvent, "accessLevel" | "ownerEmail">;

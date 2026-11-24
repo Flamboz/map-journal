@@ -5,8 +5,10 @@ Covers Next.js-specific and React conventions.
 - Prefer App Router and Server Components by default
 - Use `use client` only when necessary (client state, event listeners)
 - Use Next.js `Image`, `Link`, and `Script` where appropriate
-- Default to TypeScript interfaces for component props
+- Declare component props with a `type` alias
 - Extract reusable logic into hooks
+- Code used by more than one route lives in `app/components/` (UI and hooks) or `lib/` (no React UI)
+- Call the backend only through `lib/api`; client components get the auth token from `useAuthSession()`, server components from `getServerSession`
 - Keep component/page files under 350 lines whenever practical
 - Start extracting subcomponents/hooks/helpers once a file approaches 300 lines
 

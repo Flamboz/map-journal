@@ -1,10 +1,5 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import {
-  sendError,
-  sendEventNotFound,
-  sendInvalidEvent,
-  sendServerError,
-} from "../../utils/httpErrors";
+import { sendFailure, sendInvalidEvent, sendServerError } from "../../utils/httpErrors";
 import { EventParams, parseEventId, UpdateEventBody } from "./shared";
 import { updateEventForUser } from "../../services/eventService";
 import { updateEventSchema } from "../schemas/eventSchemas";
@@ -33,11 +28,7 @@ export function registerUpdateEventRoute(fastify: FastifyInstance) {
       try {
         const result = await updateEventForUser({ ...body, userId, eventId });
         if (!result.ok) {
-          if (result.error.error === "EVENT_NOT_FOUND") {
-            return sendEventNotFound(reply);
-          }
-
-          return sendError(reply, result.error.statusCode, result.error.error, result.error.message);
+          return sendFailure(reply, result.error);
         }
 
         return reply.status(200).send({ event: result.value });

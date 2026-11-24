@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useDialogFocus } from "../../components/useDialogFocus";
+import { useDialogFocus } from "./useDialogFocus";
 
 type DeleteEventConfirmationModalProps = {
   isDeletingEvent: boolean;

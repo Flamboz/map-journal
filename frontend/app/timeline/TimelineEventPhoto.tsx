@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MediaThumbnail } from "../components/MediaThumbnail";
 import { isVideoMedia } from "../../lib/media";
-import type { MapEventPhoto } from "../map/apiTypes";
+import type { MapEventPhoto } from "../../lib/api";
 
 type TimelineEventPhotoProps = {
   photos: MapEventPhoto[];

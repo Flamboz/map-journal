@@ -3,10 +3,10 @@ import { randomUUID } from "crypto";
 type RunFn = (typeof import("../../src/db/sqlite"))["run"];
 
 export async function createUser(run: RunFn, email: string, passwordHash: string) {
-  const result = (await run("INSERT INTO users (email, password_hash) VALUES (?, ?)", [
+  const result = await run("INSERT INTO users (email, password_hash) VALUES (?, ?)", [
     email,
     passwordHash,
-  ])) as { lastID?: number };
+  ]);
   return result.lastID ?? null;
 }
 

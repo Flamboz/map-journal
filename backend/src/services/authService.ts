@@ -1,47 +1,21 @@
 import { hashPassword, verifyPassword } from "../auth/hash";
-import { hasUserByEmail, getUserByEmail } from "../db/queries/authQueries";
-import { run, withTransaction } from "../db/sqlite";
+import { getUserByEmail, getUserLookupByEmail, insertUser } from "../db/queries/authQueries";
+import type { AuthenticatedUser } from "../auth/token";
 
-export async function registerUser(email: string, password: string) {
-  const exists = await hasUserByEmail(email);
-  if (exists) {
+export async function registerUser(email: string, password: string): Promise<AuthenticatedUser | null> {
+  if (await getUserLookupByEmail(email)) {
     return null;
   }
 
-  const passwordHash = await hashPassword(password);
-  const userId = await withTransaction(async () => {
-    const insertResult = (await run("INSERT INTO users (email, password_hash) VALUES (?, ?)", [
-      email,
-      passwordHash,
-    ])) as { lastID?: number };
-
-    const createdUserId = insertResult.lastID ?? null;
-    await run("INSERT INTO profiles (user_id) VALUES (?)", [createdUserId]);
-    return createdUserId;
-  });
-  if (userId === null) {
-    return null;
-  }
-
-  return {
-    id: userId,
-    email,
-  };
+  const userId = await insertUser(email, await hashPassword(password));
+  return userId === null ? null : { id: userId, email };
 }
 
-export async function authenticateUser(email: string, password: string) {
+export async function authenticateUser(email: string, password: string): Promise<AuthenticatedUser | null> {
   const user = await getUserByEmail(email);
-  if (!user) {
+  if (!user || !(await verifyPassword(user.password_hash, password))) {
     return null;
   }
 
-  const matches = await verifyPassword(user.password_hash, password);
-  if (!matches) {
-    return null;
-  }
-
-  return {
-    id: user.id,
-    email: user.email,
-  };
+  return { id: user.id, email: user.email };
 }

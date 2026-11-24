@@ -1,4 +1,4 @@
-import { get } from "../sqlite";
+import { get, run } from "../sqlite";
 
 export type AuthUserRow = {
   id: number;
@@ -12,18 +12,18 @@ export type AuthUserLookupRow = {
 };
 
 export async function getUserByEmail(email: string): Promise<AuthUserRow | null> {
-  return (await get("SELECT id, email, password_hash FROM users WHERE email = ?", [email])) as AuthUserRow | null;
-}
-
-export async function hasUserByEmail(email: string): Promise<boolean> {
-  const row = (await get("SELECT id FROM users WHERE email = ?", [email])) as { id: number } | null;
-  return Boolean(row);
+  return get<AuthUserRow>("SELECT id, email, password_hash FROM users WHERE email = ?", [email]);
 }
 
 export async function getUserLookupByEmail(email: string): Promise<AuthUserLookupRow | null> {
-  return (await get("SELECT id, email FROM users WHERE email = ?", [email])) as AuthUserLookupRow | null;
+  return get<AuthUserLookupRow>("SELECT id, email FROM users WHERE email = ?", [email]);
 }
 
 export async function getUserById(userId: number): Promise<AuthUserLookupRow | null> {
-  return (await get("SELECT id, email FROM users WHERE id = ?", [userId])) as AuthUserLookupRow | null;
+  return get<AuthUserLookupRow>("SELECT id, email FROM users WHERE id = ?", [userId]);
+}
+
+export async function insertUser(email: string, passwordHash: string): Promise<number | null> {
+  const result = await run("INSERT INTO users (email, password_hash) VALUES (?, ?)", [email, passwordHash]);
+  return result.lastID;
 }

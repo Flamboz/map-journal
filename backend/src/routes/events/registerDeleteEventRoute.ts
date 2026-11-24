@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { EventParams, parseEventId } from "./shared";
-import { sendError, sendEventNotFound, sendInvalidEvent, sendServerError } from "../../utils/httpErrors";
+import { sendFailure, sendInvalidEvent, sendServerError } from "../../utils/httpErrors";
 import { deleteEventForUser } from "../../services/eventService";
 import { requireAuthenticatedUserId } from "../../auth/requestAuth";
 
@@ -21,11 +21,7 @@ export function registerDeleteEventRoute(fastify: FastifyInstance) {
       try {
         const result = await deleteEventForUser(eventId, userId);
         if (!result.ok) {
-          if (result.error.error === "EVENT_NOT_FOUND") {
-            return sendEventNotFound(reply);
-          }
-
-          return sendError(reply, result.error.statusCode, result.error.error, result.error.message);
+          return sendFailure(reply, result.error);
         }
 
         return reply.status(200).send(result.value);

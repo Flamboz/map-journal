@@ -1,3 +1,4 @@
+
 export type ReverseGeocodeAddress = {
   road?: string;
   pedestrian?: string;
@@ -11,21 +12,52 @@ export type ReverseGeocodeAddress = {
   country?: string;
 };
 
+export type PlaceSearchResult = {
+  displayName: string;
+  lat: number;
+  lng: number;
+};
+
 type ReverseGeocodeResult = {
   address: ReverseGeocodeAddress | null;
   city: string;
 };
 
-const MIN_INTERVAL_MS = 1100; // 1.1s between requests to be safe
-let geocoderQueue: Promise<void> = Promise.resolve();
-const DEFAULT_REQUEST_TIMEOUT_MS = 5000;
+type NominatimSearchItem = {
+  lat?: string;
+  lon?: string;
+  display_name?: string;
+};
 
-export function scheduleGeocoderRequest<T>(request: () => Promise<T>): Promise<T> {
+export class GeocoderTimeoutError extends Error {
+  constructor() {
+    super("Geocoder request timed out.");
+    this.name = "GeocoderTimeoutError";
+  }
+}
+
+export class GeocoderUpstreamError extends Error {
+  status: number;
+
+  constructor(status: number) {
+    super(`Geocoder request failed with status ${status}.`);
+    this.name = "GeocoderUpstreamError";
+    this.status = status;
+  }
+}
+
+const MIN_INTERVAL_MS = 1100; // 1.1s between requests to be safe
+const DEFAULT_REQUEST_TIMEOUT_MS = 5000;
+let geocoderQueue: Promise<void> = Promise.resolve();
+
+function scheduleGeocoderRequest<T>(request: () => Promise<T>): Promise<T> {
   const result = geocoderQueue.then(request);
-  geocoderQueue = result.then(
-    () => undefined,
-    () => undefined,
-  ).then(() => new Promise<void>((resolve) => setTimeout(resolve, MIN_INTERVAL_MS)));
+  geocoderQueue = result
+    .then(
+      () => undefined,
+      () => undefined,
+    )
+    .then(() => new Promise<void>((resolve) => setTimeout(resolve, MIN_INTERVAL_MS)));
   return result;
 }
 
@@ -34,33 +66,61 @@ function getRequestTimeoutMs(): number {
   return Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : DEFAULT_REQUEST_TIMEOUT_MS;
 }
 
-function extractCity(address: ReverseGeocodeAddress | null, displayName: unknown): string {
-  if (address) {
-    const directCity = address.city ?? address.town ?? address.village ?? address.municipality;
-    if (directCity) {
-      return directCity;
+function getRequestHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "User-Agent": process.env.GEOCODER_USER_AGENT ?? "MapJournal/1.0",
+  };
+  if (process.env.GEOCODER_REFERER) {
+    headers.Referer = process.env.GEOCODER_REFERER;
+  }
+  return headers;
+}
+
+function fetchGeocoderJson(url: URL): Promise<unknown> {
+  return scheduleGeocoderRequest(async () => {
+    const abortController = new AbortController();
+    const timeoutHandle = setTimeout(() => abortController.abort(), getRequestTimeoutMs());
+
+    try {
+      const response = await fetch(url.toString(), { headers: getRequestHeaders(), signal: abortController.signal });
+      if (!response.ok) {
+        throw new GeocoderUpstreamError(response.status);
+      }
+
+      return (await response.json()) as unknown;
+    } catch (error) {
+      throw abortController.signal.aborted ? new GeocoderTimeoutError() : error;
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
+  });
+}
+
+function buildReverseGeocodeUrl(lat: number, lng: number): URL | null {
+  if (process.env.GEOCODER_PROVIDER === "locationiq") {
+    if (!process.env.GEOCODER_KEY) {
+      return null;
     }
 
-    if (address.suburb) {
-      return address.suburb;
-    }
-
-    if (address.country) {
-      return address.country;
-    }
+    const url = new URL("https://us1.locationiq.com/v1/reverse.php");
+    url.searchParams.set("key", process.env.GEOCODER_KEY);
+    url.searchParams.set("format", "json");
+    url.searchParams.set("lat", String(lat));
+    url.searchParams.set("lon", String(lng));
+    return url;
   }
 
-  if (typeof displayName === "string" && displayName.length > 0) {
-    const parts = displayName
-      .split(",")
-      .map((part) => part.trim())
-      .filter(Boolean);
-    if (parts.length > 0) {
-      return parts[0];
-    }
-  }
+  const url = new URL("https://nominatim.openstreetmap.org/reverse");
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("lat", String(lat));
+  url.searchParams.set("lon", String(lng));
+  url.searchParams.set("accept-language", "en");
+  return url;
+}
 
-  return "";
+function readString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
 }
 
 function normalizeAddress(address: unknown): ReverseGeocodeAddress | null {
@@ -68,114 +128,75 @@ function normalizeAddress(address: unknown): ReverseGeocodeAddress | null {
     return null;
   }
 
-  const rawAddress = address as Record<string, unknown>;
+  const raw = address as Record<string, unknown>;
   const normalizedAddress: ReverseGeocodeAddress = {
-    road: typeof rawAddress.road === "string" ? rawAddress.road : undefined,
-    pedestrian: typeof rawAddress.pedestrian === "string" ? rawAddress.pedestrian : undefined,
-    footway: typeof rawAddress.footway === "string" ? rawAddress.footway : undefined,
-    suburb: typeof rawAddress.suburb === "string" ? rawAddress.suburb : undefined,
-    house_number: typeof rawAddress.house_number === "string" ? rawAddress.house_number : undefined,
-    city: typeof rawAddress.city === "string" ? rawAddress.city : undefined,
-    town: typeof rawAddress.town === "string" ? rawAddress.town : undefined,
-    village: typeof rawAddress.village === "string" ? rawAddress.village : undefined,
-    municipality: typeof rawAddress.municipality === "string" ? rawAddress.municipality : undefined,
-    country: typeof rawAddress.country === "string" ? rawAddress.country : undefined,
+    road: readString(raw.road),
+    pedestrian: readString(raw.pedestrian),
+    footway: readString(raw.footway),
+    suburb: readString(raw.suburb),
+    house_number: readString(raw.house_number),
+    city: readString(raw.city),
+    town: readString(raw.town),
+    village: readString(raw.village),
+    municipality: readString(raw.municipality),
+    country: readString(raw.country),
   };
 
-  return Object.values(normalizedAddress).some((value) => typeof value === "string" && value.length > 0) ? normalizedAddress : null;
+  return Object.values(normalizedAddress).some(Boolean) ? normalizedAddress : null;
 }
 
-function reverseGeocode(lat: number, lon: number): Promise<ReverseGeocodeResult> {
-  return scheduleGeocoderRequest(() => requestReverseGeocode(lat, lon));
+function extractCity(address: ReverseGeocodeAddress | null, displayName: string | undefined): string {
+  const fromAddress =
+    address?.city ?? address?.town ?? address?.village ?? address?.municipality ?? address?.suburb ?? address?.country;
+  if (fromAddress) {
+    return fromAddress;
+  }
+
+  return displayName?.split(",").map((part) => part.trim()).find(Boolean) ?? "";
 }
 
-async function requestReverseGeocode(lat: number, lon: number): Promise<ReverseGeocodeResult> {
-  const provider = process.env.GEOCODER_PROVIDER ?? "nominatim";
-  const fetchFn = globalThis.fetch;
-  if (typeof fetchFn !== "function") {
+async function reverseGeocode(lat: number, lng: number): Promise<ReverseGeocodeResult> {
+  const url = buildReverseGeocodeUrl(lat, lng);
+  if (!url) {
     return { address: null, city: "" };
   }
 
-  let address: ReverseGeocodeAddress | null = null;
-  let displayName: unknown = null;
-
-  if (provider === "nominatim") {
-    const abortController = new AbortController();
-    const timeoutHandle = setTimeout(() => abortController.abort(), getRequestTimeoutMs());
-
-    try {
-      const url = new URL("https://nominatim.openstreetmap.org/reverse");
-      url.searchParams.set("format", "jsonv2");
-      url.searchParams.set("lat", String(lat));
-      url.searchParams.set("lon", String(lon));
-      url.searchParams.set("accept-language", "en");
-
-      const ua = process.env.GEOCODER_USER_AGENT ?? "MapJournal/1.0";
-      const referer = process.env.GEOCODER_REFERER;
-      const headers: Record<string, string> = { Accept: "application/json", "User-Agent": ua };
-      if (referer) {
-        headers.Referer = referer;
-      }
-
-      const response = await fetchFn(url.toString(), { headers, signal: abortController.signal });
-      if (!response.ok) {
-        return { address: null, city: "" };
-      }
-
-      const json = (await response.json().catch(() => null)) as { address?: unknown; display_name?: unknown } | null;
-      address = normalizeAddress(json?.address);
-      displayName = json?.display_name ?? null;
-    } finally {
-      clearTimeout(timeoutHandle);
-    }
-  } else if (provider === "locationiq") {
-    const geocoderKey = process.env.GEOCODER_KEY;
-    if (!geocoderKey) {
-      return { address: null, city: "" };
-    }
-
-    const url = new URL("https://us1.locationiq.com/v1/reverse.php");
-    url.searchParams.set("key", geocoderKey);
-    url.searchParams.set("lat", String(lat));
-    url.searchParams.set("lon", String(lon));
-    url.searchParams.set("format", "json");
-
-    const ua = process.env.GEOCODER_USER_AGENT ?? "MapJournal/1.0";
-    const abortController = new AbortController();
-    const timeoutHandle = setTimeout(() => abortController.abort(), getRequestTimeoutMs());
-
-    try {
-      const response = await fetchFn(url.toString(), {
-        headers: { Accept: "application/json", "User-Agent": ua },
-        signal: abortController.signal,
-      });
-      if (!response.ok) {
-        return { address: null, city: "" };
-      }
-
-      const json = (await response.json().catch(() => null)) as { address?: unknown; display_name?: unknown } | null;
-      address = normalizeAddress(json?.address);
-      displayName = json?.display_name ?? null;
-    } finally {
-      clearTimeout(timeoutHandle);
-    }
-  }
-
-  return { address, city: extractCity(address, displayName) };
+  const json = await fetchGeocoderJson(url);
+  const body = json && typeof json === "object" ? (json as { address?: unknown; display_name?: unknown }) : {};
+  const address = normalizeAddress(body.address);
+  return { address, city: extractCity(address, readString(body.display_name)) };
 }
 
-export async function reverseGeocodeCity(lat: number, lon: number): Promise<string> {
+export async function reverseGeocodeCity(lat: number, lng: number): Promise<string> {
   try {
-    return (await reverseGeocode(lat, lon)).city;
+    return (await reverseGeocode(lat, lng)).city;
   } catch {
     return "";
   }
 }
 
-export async function reverseGeocodeAddress(lat: number, lon: number): Promise<ReverseGeocodeAddress | null> {
-  try {
-    return (await reverseGeocode(lat, lon)).address;
-  } catch {
-    return null;
+export async function reverseGeocodeAddress(lat: number, lng: number): Promise<ReverseGeocodeAddress | null> {
+  return (await reverseGeocode(lat, lng)).address;
+}
+
+export async function searchPlaces(query: string, near: { lat: number; lng: number } | null): Promise<PlaceSearchResult[]> {
+  const url = new URL("https://nominatim.openstreetmap.org/search");
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("q", query);
+  url.searchParams.set("limit", "8");
+  url.searchParams.set("addressdetails", "0");
+  if (near) {
+    url.searchParams.set("lat", String(near.lat));
+    url.searchParams.set("lon", String(near.lng));
   }
+
+  const json = await fetchGeocoderJson(url);
+  const items: NominatimSearchItem[] = Array.isArray(json) ? json : [];
+
+  return items.flatMap((item) => {
+    const lat = item.lat ? Number(item.lat) : Number.NaN;
+    const lng = item.lon ? Number(item.lon) : Number.NaN;
+    const displayName = item.display_name?.trim() ?? "";
+    return Number.isFinite(lat) && Number.isFinite(lng) && displayName ? [{ displayName, lat, lng }] : [];
+  });
 }

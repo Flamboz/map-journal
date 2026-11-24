@@ -6,8 +6,9 @@ export type {
   MapEvent,
   MapEventPhoto,
   PlaceSearchResult,
+  ReverseGeocodeAddress,
   UpdateEventInput,
-} from "./apiTypes";
+} from "./schemas";
 
 export {
   createEvent,
@@ -18,8 +19,8 @@ export {
   fetchUserEvents,
   lookupShareableUserEmail,
   updateEvent,
-} from "./apiEvents";
+} from "./events";
 
-export { fetchAllowedLabels, fetchAllowedVisitCompanies } from "./apiMetadata";
-export { deleteEventPhoto, setEventPreviewPhoto, uploadEventPhotos } from "./apiPhotos";
-export { fetchReverseGeocodeAddress, searchPlaces } from "./apiPlaces";
+export { fetchAllowedLabels, fetchAllowedVisitCompanies } from "./metadata";
+export { deleteEventPhoto, uploadEventPhotos } from "./photos";
+export { fetchReverseGeocodeAddress, searchPlaces } from "./places";

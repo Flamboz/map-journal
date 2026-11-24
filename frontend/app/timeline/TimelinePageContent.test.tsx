@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchUserEvents } from "../map/api";
+import { makeMapEvent } from "../../test/fixtures";
+import { fetchUserEvents } from "../../lib/api";
 import TimelinePageContent from "./TimelinePageContent";
 
-vi.mock("../map/api", () => ({
+vi.mock("../../lib/api", () => ({
   fetchUserEvents: vi.fn(),
 }));
 
@@ -14,10 +15,8 @@ describe("TimelinePageContent", () => {
 
   it("loads events and renders grouped timeline content", async () => {
     vi.mocked(fetchUserEvents).mockResolvedValue([
-      {
+      makeMapEvent({
         id: "event-2",
-        user_id: 1,
-        title: "Lake Day",
         name: "Lake Day",
         startDate: "2026-03-02",
         endDate: "2026-03-03",
@@ -28,18 +27,15 @@ describe("TimelinePageContent", () => {
         lat: 0,
         lng: 0,
         city: "Kyiv",
-        created_at: "2026-03-02T10:00:00.000Z",
         photos: [],
         samePinEventIds: ["event-2"],
         accessLevel: "owner",
         visibility: "private",
         ownerEmail: "owner@example.com",
         sharedWithEmails: [],
-      },
-      {
+      }),
+      makeMapEvent({
         id: "event-1",
-        user_id: 1,
-        title: "Museum",
         name: "Museum",
         startDate: "2025-01-10",
         endDate: null,
@@ -50,14 +46,13 @@ describe("TimelinePageContent", () => {
         lat: 0,
         lng: 0,
         city: "Lviv",
-        created_at: "2025-01-10T10:00:00.000Z",
         photos: [],
         samePinEventIds: ["event-1"],
         accessLevel: "owner",
         visibility: "private",
         ownerEmail: "owner@example.com",
         sharedWithEmails: [],
-      },
+      }),
     ]);
 
     const view = await TimelinePageContent({ authToken: "token-1" });

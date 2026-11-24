@@ -17,15 +17,9 @@ vi.mock("next-auth", async (importOriginal) => {
 });
 
 vi.mock("./EventDetailsPageContent", () => ({
-  default: ({
-    eventId,
-    authToken,
-    currentUserEmail,
-  }: {
-    eventId: string;
-    authToken: string;
-    currentUserEmail: string | null;
-  }) => <div data-testid="event-details-page-content">{`${eventId}-${authToken}-${currentUserEmail}`}</div>,
+  default: ({ eventId, authToken }: { eventId: string; authToken: string }) => (
+    <div data-testid="event-details-page-content">{`${eventId}-${authToken}`}</div>
+  ),
 }));
 
 describe("Event details page", () => {
@@ -51,7 +45,7 @@ describe("Event details page", () => {
     render(view);
 
     expect(screen.getByTestId("event-details-page-content")).toHaveTextContent(
-      `${eventId}-token-1-owner@example.com`,
+      `${eventId}-token-1`,
     );
   });
 
