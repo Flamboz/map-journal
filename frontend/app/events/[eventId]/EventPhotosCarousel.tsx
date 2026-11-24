@@ -202,7 +202,7 @@ export default function EventPhotosCarousel({
               type="button"
               aria-label="Previous attachment"
               onClick={showPreviousPhoto}
-              className="absolute left-3 top-1/2 z-20 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 border border-gray-100 text-amber-700 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
+              className="absolute left-3 top-1/2 z-20 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 border border-gray-100 pointer-coarse:h-11 pointer-coarse:w-11 text-amber-700 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
               >
                 <ChevronLeftIcon />
               </button>
@@ -210,7 +210,7 @@ export default function EventPhotosCarousel({
               type="button"
               aria-label="Next attachment"
               onClick={showNextPhoto}
-              className="absolute right-3 top-1/2 z-20 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 border border-gray-100 text-amber-700 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
+              className="absolute right-3 top-1/2 z-20 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 border border-gray-100 pointer-coarse:h-11 pointer-coarse:w-11 text-amber-700 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
             >
               <ChevronRightIcon />
             </button>

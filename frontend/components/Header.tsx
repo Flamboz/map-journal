@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { withBasePath } from "../lib/basePath";
 
 const NAV_BUTTON_CLASS =
-  "inline-flex items-center gap-2 rounded-md border border-[color:var(--topbar-text)]/25 px-2.5 py-2 text-sm font-medium text-[color:var(--topbar-text)] transition hover:bg-[color:var(--topbar-ctrl-hover)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--topbar-text)]/40 sm:px-3";
+  "inline-flex items-center gap-2 rounded-md border border-[color:var(--topbar-text)]/25 px-2.5 py-2 text-sm font-medium text-[color:var(--topbar-text)] transition hover:bg-[color:var(--topbar-ctrl-hover)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--topbar-text)]/40 sm:px-3 pointer-coarse:min-h-11 pointer-coarse:min-w-11 justify-center";
 
 const ICON_CLASS = "h-5 w-5 shrink-0";
 
@@ -86,7 +86,7 @@ export default function Header() {
             type="button"
             aria-label="Sign out"
             title="Sign out"
-            className="inline-flex items-center gap-2 rounded-full border border-[color:var(--topbar-text)]/25 bg-[color:var(--topbar-ctrl-bg)] px-2.5 py-2 text-sm font-medium text-[color:var(--topbar-text)] transition hover:bg-[color:var(--topbar-ctrl-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--topbar-text)]/40 sm:px-4"
+            className="inline-flex items-center gap-2 rounded-full border border-[color:var(--topbar-text)]/25 bg-[color:var(--topbar-ctrl-bg)] px-2.5 py-2 text-sm font-medium text-[color:var(--topbar-text)] transition hover:bg-[color:var(--topbar-ctrl-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--topbar-text)]/40 sm:px-4 pointer-coarse:min-h-11 pointer-coarse:min-w-11 justify-center"
             onClick={() => signOut({ callbackUrl: withBasePath("/auth/signin") })}
           >
             <SignOutIcon />
@@ -100,7 +100,7 @@ export default function Header() {
             href="/auth/signin"
             aria-label="Sign in"
             title="Sign in"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[color:var(--topbar-text)]/25 bg-[color:var(--topbar-ctrl-bg)] px-2.5 py-2 text-sm font-medium text-[color:var(--topbar-text)] transition hover:bg-[color:var(--topbar-ctrl-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--topbar-text)]/40 sm:px-4"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[color:var(--topbar-text)]/25 bg-[color:var(--topbar-ctrl-bg)] px-2.5 py-2 text-sm font-medium text-[color:var(--topbar-text)] transition hover:bg-[color:var(--topbar-ctrl-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--topbar-text)]/40 sm:px-4 pointer-coarse:min-h-11 pointer-coarse:min-w-11 justify-center"
           >
             <SignInIcon />
             <span className="hidden sm:inline">Sign in</span>

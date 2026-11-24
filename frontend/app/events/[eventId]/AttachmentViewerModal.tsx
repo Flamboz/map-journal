@@ -47,12 +47,12 @@ export default function AttachmentViewerModal({
           type="button"
           aria-label="Close attachment viewer"
           onClick={onClose}
-          className="absolute right-3 top-3 rounded bg-white/90 px-2 py-1 text-sm font-semibold text-gray-800"
+          className="absolute right-3 top-3 z-10 inline-flex h-9 min-w-9 items-center justify-center rounded bg-white/90 px-2 text-lg font-semibold text-gray-800 pointer-coarse:h-11 pointer-coarse:min-w-11"
         >
           ×
         </button>
 
-        <div className="relative h-[60vh] overflow-hidden rounded-lg bg-black sm:h-[70vh]">
+        <div className="relative h-[60dvh] overflow-hidden rounded-lg bg-black sm:h-[70dvh]">
           {isVideoMedia(photo) ? (
             <video
               key={photo.id}

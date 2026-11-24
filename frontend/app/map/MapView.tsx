@@ -108,7 +108,9 @@ export default function MapView({ initialError = null }: MapViewProps) {
   function handleResultsLoaded(nextEvents: MapEvent[]) {
     preview.clearSelection();
     setEvents(nextEvents);
-    setIsSidebarOpen(false);
+    if (nextEvents.length > 0) {
+      setIsSidebarOpen(false);
+    }
   }
 
   function handleResultClick(event: MapEvent) {
@@ -159,7 +161,6 @@ export default function MapView({ initialError = null }: MapViewProps) {
       eventsVersion={eventsVersion}
       eventsError={eventsError}
       globalError={globalError}
-      showStatusOverlays={!isMobileViewport}
       isFullscreen={isFullscreen}
       isFullscreenSupported={isFullscreenSupported}
       isLocating={isLocating}

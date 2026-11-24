@@ -10,7 +10,7 @@ type TimelineEventPhotoProps = {
 };
 
 const ARROW_BUTTON_CLASS =
-  "absolute top-1/2 z-10 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 sm:h-5 sm:w-5";
+  "absolute top-1/2 z-10 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 sm:h-5 sm:w-5 max-sm:pointer-coarse:h-10 max-sm:pointer-coarse:w-10";
 
 export function TimelineEventPhoto({ photos }: TimelineEventPhotoProps) {
   const [index, setIndex] = useState(0);

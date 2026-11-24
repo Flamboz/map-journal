@@ -71,13 +71,13 @@ export function EventSearchFilterPanel({
   }
 
   return (
-    <section className="paper-card flex h-full min-h-0 flex-1 flex-col p-4">
-      <div className="flex items-center justify-between">
+    <section className="paper-card flex flex-1 flex-col p-4 lg:h-full lg:min-h-0">
+      <div className="flex items-center justify-between max-lg:pr-12">
         <h2 className="text-2xl text-slate-900">Search Events</h2>
         {hasActiveFilters && (
           <button
             type="button"
-            className="text-sm font-semibold text-[color:var(--link)] transition hover:text-[color:var(--link-hover)]"
+            className="text-sm font-semibold text-[color:var(--link)] transition hover:text-[color:var(--link-hover)] pointer-coarse:min-h-11"
             onClick={() => {
               setSearch("");
               setDateFrom("");
@@ -114,14 +114,14 @@ export function EventSearchFilterPanel({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="rounded-full border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-700 transition hover:bg-[color:var(--paper-muted)]"
+            className="rounded-full border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-700 transition hover:bg-[color:var(--paper-muted)] pointer-coarse:min-h-11"
             onClick={() => setShowFilters((previous) => !previous)}
           >
             {showFilters ? "Hide filters" : "Show filters"}
           </button>
           <button
             type="submit"
-            className="rounded-[var(--radius-md)] bg-[color:var(--topbar-bg)] px-4 py-1.5 text-sm font-semibold text-[color:var(--topbar-text)] transition hover:translate-y-[-1px] hover:bg-[color:var(--topbar-ctrl-hover)] disabled:opacity-60"
+            className="rounded-[var(--radius-md)] bg-[color:var(--topbar-bg)] px-4 py-1.5 text-sm font-semibold text-[color:var(--topbar-text)] transition hover:translate-y-[-1px] hover:bg-[color:var(--topbar-ctrl-hover)] disabled:opacity-60 pointer-coarse:min-h-11"
             disabled={isSearchingEvents}
           >
             {isSearchingEvents ? "Searching..." : "Search"}
@@ -129,8 +129,8 @@ export function EventSearchFilterPanel({
         </div>
 
         {showFilters && (
-          <div className="max-h-64 space-y-3 overflow-y-auto border-t border-[color:var(--border-soft)] pt-3 pr-1">
-            <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-3 border-t border-[color:var(--border-soft)] pt-3 pr-1 lg:max-h-64 lg:overflow-y-auto">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-700" htmlFor="event-date-from">
                   Date from
@@ -145,7 +145,7 @@ export function EventSearchFilterPanel({
                       setSearchError(null);
                     }
                   }}
-                  className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-2 py-1 text-sm text-slate-900"
+                  className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-2 py-1 text-sm text-slate-900 pointer-coarse:min-h-11"
                 />
               </div>
 
@@ -163,7 +163,7 @@ export function EventSearchFilterPanel({
                       setSearchError(null);
                     }
                   }}
-                  className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-2 py-1 text-sm text-slate-900"
+                  className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-2 py-1 text-sm text-slate-900 pointer-coarse:min-h-11"
                 />
               </div>
             </div>
@@ -196,7 +196,7 @@ export function EventSearchFilterPanel({
                     setSearchError(null);
                   }
                 }}
-                className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-2 py-1 text-sm text-slate-900"
+                className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-2 py-1 text-sm text-slate-900 pointer-coarse:min-h-11"
               >
                 <option value="">Any</option>
                 {visitCompanyOptions.map((option) => (
@@ -212,14 +212,14 @@ export function EventSearchFilterPanel({
 
       {searchError && <p className="mt-2 text-sm text-red-600">{searchError}</p>}
 
-      <div className="mt-4 flex min-h-0 flex-1 flex-col border-t border-[color:var(--border-soft)] pt-3">
+      <div className="mt-4 flex flex-1 flex-col border-t lg:min-h-0 border-[color:var(--border-soft)] pt-3">
         <p className="text-xs font-medium uppercase tracking-wide text-slate-700">
           Events ({listedEvents.length})
         </p>
         {hasNoMatches && <p className="mt-2 text-sm text-red-600">No events match your current search and filters.</p>}
         {hasSearched ? (
           listedEvents.length > 0 ? (
-            <ul className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1" aria-label="Event search results">
+            <ul className="mt-2 space-y-2 pr-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" aria-label="Event search results">
               {listedEvents.map((event) => (
                 <li key={event.id}>
                   <button

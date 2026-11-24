@@ -47,7 +47,7 @@ export function AttachmentPreviewModal({ file, onClose }: AttachmentPreviewModal
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="absolute right-3 top-3 z-[1302] inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/60 text-white shadow-md hover:bg-black/80"
+          className="absolute right-3 top-3 z-[1302] inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/60 pointer-coarse:h-11 pointer-coarse:w-11 text-white shadow-md hover:bg-black/80"
         >
           <svg
             aria-hidden="true"
@@ -68,13 +68,13 @@ export function AttachmentPreviewModal({ file, onClose }: AttachmentPreviewModal
           {isVideo ? (
             <video
               src={objectUrl}
-              className="max-h-[70vh] w-full object-contain sm:max-h-[80vh]"
+              className="max-h-[70dvh] w-full object-contain sm:max-h-[80dvh]"
               controls
               playsInline
               autoPlay
             />
           ) : (
-            <div className="relative h-[70vh] sm:h-[80vh]">
+            <div className="relative h-[70dvh] sm:h-[80dvh]">
               <Image
                 src={objectUrl}
                 alt={file.name}

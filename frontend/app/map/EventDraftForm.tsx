@@ -61,8 +61,8 @@ export function EventDraftForm({ draft, labelOptions, visitCompanyOptions, onCan
   const submit = form.handleSubmit(draft.saveDraftEvent);
 
   return (
-    <section className="paper-card flex h-full min-h-0 flex-col overflow-y-auto p-4">
-      <h2 className="text-2xl text-slate-900">New Event</h2>
+    <section className="paper-card relative flex flex-col p-4 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+      <h2 className="text-2xl text-slate-900 max-lg:pr-12">New Event</h2>
       <p className="mt-2 inline-flex max-w-full items-center rounded-full border border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] px-3 py-1 text-sm text-slate-700">
         {draftPosition
           ? draft.isResolvingAddress
@@ -86,7 +86,7 @@ export function EventDraftForm({ draft, labelOptions, visitCompanyOptions, onCan
             />
             <button
               type="submit"
-              className="rounded-[var(--radius-md)] bg-[color:var(--topbar-bg)] px-4 py-2 text-sm font-semibold text-[color:var(--topbar-text)] transition hover:translate-y-[-1px] hover:bg-[color:var(--topbar-ctrl-hover)] disabled:opacity-60"
+              className="rounded-[var(--radius-md)] bg-[color:var(--topbar-bg)] px-4 py-2 text-sm font-semibold text-[color:var(--topbar-text)] transition hover:translate-y-[-1px] hover:bg-[color:var(--topbar-ctrl-hover)] disabled:opacity-60 pointer-coarse:min-h-11"
               disabled={placeSearch.isSearching}
             >
               {placeSearch.isSearching ? "..." : "Go"}
@@ -167,7 +167,7 @@ export function EventDraftForm({ draft, labelOptions, visitCompanyOptions, onCan
           <button
             type="button"
             onClick={handleCancel}
-            className="rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-[color:var(--paper-muted)]"
+            className="rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-[color:var(--paper-muted)] pointer-coarse:min-h-11"
             disabled={isSaving}
           >
             {hasCreatedEvent ? "Close" : "Cancel"}
@@ -175,7 +175,7 @@ export function EventDraftForm({ draft, labelOptions, visitCompanyOptions, onCan
           <button
             type="button"
             onClick={submit}
-            className="rounded-[var(--radius-md)] bg-[color:var(--accent-primary)] px-6 py-2 text-sm font-semibold text-white transition hover:translate-y-[-1px] hover:bg-[color:var(--accent-primary-strong)] hover:shadow-[0_10px_24px_rgba(180,72,42,0.35)] disabled:opacity-60"
+            className="rounded-[var(--radius-md)] bg-[color:var(--accent-primary)] px-6 py-2 text-sm font-semibold text-white transition hover:translate-y-[-1px] hover:bg-[color:var(--accent-primary-strong)] hover:shadow-[0_10px_24px_rgba(180,72,42,0.35)] disabled:opacity-60 pointer-coarse:min-h-11"
             disabled={isSaving || hasCreatedEvent}
           >
             {saveButtonLabel}

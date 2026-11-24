@@ -112,7 +112,7 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-[color:var(--paper-muted)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-[color:var(--paper-muted)] pointer-coarse:h-11 pointer-coarse:w-11"
           >
             <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M6 6l12 12" />
@@ -165,7 +165,7 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
                       type="button"
                       aria-label={`Remove ${file.name}`}
                       onClick={() => handleRemove(index)}
-                      className="absolute right-1 top-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+                      className="absolute right-1 top-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 pointer-coarse:h-7 pointer-coarse:w-7"
                     >
                       <svg aria-hidden="true" className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
                         <path d="M6 6l12 12" />

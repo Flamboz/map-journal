@@ -23,9 +23,9 @@ type EventPreviewModalProps = {
 };
 
 const ICON_BUTTON_CLASS =
-  "inline-flex h-9 w-9 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-gray-50";
+  "inline-flex h-9 w-9 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-gray-50 pointer-coarse:h-11 pointer-coarse:w-11";
 const EVENT_STEP_BUTTON_CLASS =
-  "inline-flex h-8 w-8 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-gray-50";
+  "inline-flex h-8 w-8 items-center justify-center rounded-md border bg-white text-gray-700 hover:bg-gray-50 pointer-coarse:h-11 pointer-coarse:w-11";
 
 function EventPreviewHeader({ event }: { event: MapEvent }) {
   return (
@@ -33,7 +33,7 @@ function EventPreviewHeader({ event }: { event: MapEvent }) {
       className="flex items-start justify-between px-4 py-4"
       style={{ background: "linear-gradient(135deg, var(--modal-hero-1) 0%, var(--modal-hero-2) 100%)" }}
     >
-      <div className="min-w-0">
+      <div className="min-w-0 pr-12">
         <h3 className="break-words text-2xl font-semibold text-white" style={{ fontFamily: "var(--font-heading)" }}>
           {event.name}
         </h3>
@@ -118,7 +118,7 @@ export function EventPreviewModal({ events, currentIndex, onClose, onPrevious, o
         <button
           type="button"
           aria-label="Close"
-          className="absolute right-3 top-3 z-[1202] inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[color:var(--modal-close-bg)] text-[color:var(--modal-close-text)] shadow-md"
+          className="absolute right-3 top-3 z-[1202] inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 pointer-coarse:h-11 pointer-coarse:w-11 bg-[color:var(--modal-close-bg)] text-[color:var(--modal-close-text)] shadow-md"
           onClick={onClose}
           title="Close"
         >
@@ -182,7 +182,7 @@ export function EventPreviewModal({ events, currentIndex, onClose, onPrevious, o
 
             <Link
               href={`/events/${currentEvent.id}`}
-              className="inline-flex rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+              className="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 pointer-coarse:min-h-11"
             >
               View full →
             </Link>

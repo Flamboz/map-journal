@@ -50,7 +50,7 @@ export function EventPreviewMedia({ photos, eventName }: EventPreviewMediaProps)
           <button
             type="button"
             aria-label="Previous attachment"
-            className="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/80 p-2 text-gray-800 hover:bg-white"
+            className="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/80 p-2 text-gray-800 hover:bg-white pointer-coarse:p-3"
             onClick={() => setPhotoIndex((index) => (index - 1 + photos.length) % photos.length)}
           >
             <ChevronLeftIcon />
@@ -58,7 +58,7 @@ export function EventPreviewMedia({ photos, eventName }: EventPreviewMediaProps)
           <button
             type="button"
             aria-label="Next attachment"
-            className="absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/80 p-2 text-gray-800 hover:bg-white"
+            className="absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/80 p-2 text-gray-800 hover:bg-white pointer-coarse:p-3"
             onClick={() => setPhotoIndex((index) => (index + 1) % photos.length)}
           >
             <ChevronRightIcon />

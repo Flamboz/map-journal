@@ -73,7 +73,7 @@ export function TimelineEventCard({ event }: TimelineEventCardProps) {
 
             <Link
               href={`/events/${encodeURIComponent(event.id)}`}
-              className="ml-auto whitespace-nowrap text-sm text-[color:var(--accent-primary-strong)]"
+              className="ml-auto inline-flex items-center whitespace-nowrap text-sm text-[color:var(--accent-primary-strong)] pointer-coarse:min-h-11"
             >
               View full →
             </Link>

@@ -24,7 +24,6 @@ type MapCanvasProps = {
   eventsVersion: number;
   eventsError?: boolean;
   globalError?: string | null;
-  showStatusOverlays?: boolean;
   isFullscreen: boolean;
   isFullscreenSupported?: boolean;
   isLocating?: boolean;
@@ -42,7 +41,6 @@ export function MapCanvas({
   eventsVersion,
   eventsError = false,
   globalError = null,
-  showStatusOverlays = true,
   isFullscreen,
   isFullscreenSupported = true,
   isLocating = false,
@@ -85,7 +83,7 @@ export function MapCanvas({
         onClick={onLocate}
         disabled={isLocating}
         aria-busy={isLocating}
-        className="absolute bottom-[4.5rem] right-3 z-[1000] inline-flex h-8 w-8 items-center justify-center rounded bg-white/90 text-gray-700 shadow hover:bg-white disabled:cursor-wait"
+        className="absolute bottom-[4.5rem] right-3 z-[1000] inline-flex h-8 w-8 items-center justify-center rounded bg-white/90 text-gray-700 shadow hover:bg-white disabled:cursor-wait pointer-coarse:bottom-[5.75rem] pointer-coarse:h-11 pointer-coarse:w-11"
       >
         <svg aria-hidden="true" className={`h-4 w-4 ${isLocating ? "animate-pulse" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="7" />
@@ -99,7 +97,7 @@ export function MapCanvas({
           type="button"
           aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           onClick={onToggleFullscreen}
-          className="absolute bottom-8 right-3 z-[1000] inline-flex h-8 w-8 items-center justify-center rounded bg-white/90 text-gray-700 shadow hover:bg-white"
+          className="absolute bottom-8 right-3 z-[1000] inline-flex h-8 w-8 items-center justify-center rounded bg-white/90 text-gray-700 shadow hover:bg-white pointer-coarse:h-11 pointer-coarse:w-11"
         >
           {isFullscreen ? (
             <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -122,25 +120,25 @@ export function MapCanvas({
       {locationError && (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-[4.5rem] right-14 z-[1000] rounded bg-black/75 px-3 py-1.5 text-sm text-white"
+          className="pointer-events-none absolute bottom-[4.5rem] right-14 z-[1000] max-w-[calc(100%-5rem)] rounded bg-black/75 px-3 py-1.5 text-sm text-white pointer-coarse:bottom-[5.75rem] pointer-coarse:right-16"
         >
           {locationError}
         </div>
       )}
 
-      {showStatusOverlays && eventsError && (
+      {eventsError && (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-4 z-[1000] -translate-x-1/2 rounded bg-black/75 px-4 py-2 text-sm text-white"
+          className="pointer-events-none absolute left-1/2 top-16 z-[1000] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded bg-black/75 px-4 py-2 text-center text-sm text-white"
         >
           Unable to load events.
         </div>
       )}
 
-      {showStatusOverlays && globalError && (
+      {globalError && (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-16 z-[1000] -translate-x-1/2 rounded bg-black/75 px-4 py-2 text-sm text-white"
+          className="pointer-events-none absolute left-1/2 top-28 z-[1000] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded bg-black/75 px-4 py-2 text-center text-sm text-white"
         >
           {globalError}
         </div>

@@ -113,7 +113,7 @@ export function EventDescriptionField({ form }: EventFieldProps) {
           textarea.style.height = "auto";
           textarea.style.height = `${textarea.scrollHeight}px`;
         }}
-        className="min-h-[84px] w-full resize-none overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
+        className="min-h-[84px] w-full resize-none overflow-y-auto rounded-[var(--radius-md)] [field-sizing:content] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
       />
     </div>
   );
