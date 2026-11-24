@@ -3,10 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WORLD_CENTER, WORLD_ZOOM } from "./mapViewConstants";
 import { useMapBootstrapData } from "./useMapBootstrapData";
 import { fetchLastMapPosition, fetchUserEvents } from "../../lib/api";
+import { ApiClientError } from "../../lib/api/errors";
+import { signOutToSignIn } from "../../lib/signOutToSignIn";
 
 vi.mock("../../lib/api", () => ({
   fetchLastMapPosition: vi.fn(),
   fetchUserEvents: vi.fn(),
+}));
+
+vi.mock("../../lib/signOutToSignIn", () => ({
+  signOutToSignIn: vi.fn(),
 }));
 
 describe("useMapBootstrapData", () => {
@@ -43,6 +49,19 @@ describe("useMapBootstrapData", () => {
       expect(result.current.events).toEqual([]);
       expect(result.current.eventsError).toBe(true);
     });
+  });
+
+  it("signs the user out when the server rejects their session", async () => {
+    vi.mocked(fetchUserEvents).mockRejectedValue(new ApiClientError("EVENTS_FETCH_FAILED", { status: 401 }));
+
+    const { result } = renderHook(() =>
+      useMapBootstrapData({ status: "authenticated", authToken: "token-1", initialError: null }),
+    );
+
+    await waitFor(() => {
+      expect(signOutToSignIn).toHaveBeenCalledTimes(1);
+    });
+    expect(result.current.eventsError).toBe(false);
   });
 
   it("does not call user-scoped loaders when unauthenticated", async () => {

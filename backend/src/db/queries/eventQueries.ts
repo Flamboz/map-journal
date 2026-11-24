@@ -50,8 +50,11 @@ export async function selectAccessibleEvents(userId: number, filters: EventFilte
   const params: Array<number | string> = [];
 
   if (filters.search) {
-    whereClauses.push("(instr(events.title, ?) > 0 OR instr(COALESCE(events.description, ''), ?) > 0)");
-    params.push(filters.search, filters.search);
+    const search = filters.search.toLowerCase();
+    whereClauses.push(
+      "(instr(unicode_lower(events.title), ?) > 0 OR instr(unicode_lower(COALESCE(events.description, '')), ?) > 0)",
+    );
+    params.push(search, search);
   }
 
   if (filters.labels.length > 0) {

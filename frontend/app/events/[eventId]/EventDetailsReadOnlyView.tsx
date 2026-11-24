@@ -12,6 +12,9 @@ type EventDetailsReadOnlyViewProps = {
 export default function EventDetailsReadOnlyView({ event, dateText }: EventDetailsReadOnlyViewProps) {
   const rating = event.rating ?? 0;
   const { sharedWithEmails, visitCompany } = event;
+  const isSharedWithViewer = event.accessLevel === "shared";
+  const sharingHeading = isSharedWithViewer ? "SHARED BY" : "SHARED WITH";
+  const sharingEmails = isSharedWithViewer ? [event.ownerEmail].filter(Boolean) : sharedWithEmails;
 
   return (
     <div className="space-y-6">
@@ -118,10 +121,10 @@ export default function EventDetailsReadOnlyView({ event, dateText }: EventDetai
         </div>
 
         <div className="rounded-lg bg-white p-4 shadow-sm sm:p-5">
-          <p className="text-xs font-medium text-gray-500">SHARED WITH</p>
+          <p className="text-xs font-medium text-gray-500">{sharingHeading}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {sharedWithEmails.length > 0 ? (
-              sharedWithEmails.map((email) => (
+            {sharingEmails.length > 0 ? (
+              sharingEmails.map((email) => (
                 <span
                   key={email}
                   className="max-w-full break-all rounded-full border border-gray-200 bg-[color:var(--background-2)] px-3 py-1 text-sm text-[color:var(--foreground)]"

@@ -42,6 +42,10 @@ export function isApiErrorCode(error: unknown, code: ApiErrorCode): boolean {
   return error instanceof ApiClientError && error.code === code;
 }
 
+export function isUnauthorizedError(error: unknown): boolean {
+  return error instanceof ApiClientError && error.status === 401;
+}
+
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiClientError && error.serverMessage && error.status >= 400 && error.status < 500) {
     return error.serverMessage;

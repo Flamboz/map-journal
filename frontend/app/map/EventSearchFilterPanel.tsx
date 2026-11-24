@@ -15,10 +15,19 @@ type EventSearchFilterPanelProps = {
   initialFilters: EventSearchFilters;
   shouldRunInitialSearch: boolean;
   isFiltered: boolean;
+  hasLoadError: boolean;
   onSearchResults: (filters: EventSearchFilters, events: MapEvent[]) => void;
   onSearchCleared: () => void;
   onResultClick: (event: MapEvent) => void;
 };
+
+function getEmptyResultsMessage(isFiltered: boolean, hasLoadError: boolean): string {
+  if (hasLoadError) {
+    return "Your events could not be loaded. Reload the page to try again.";
+  }
+
+  return isFiltered ? "No events match your search and filters." : "No events yet. Click the map to add one.";
+}
 
 export function EventSearchFilterPanel({
   labelOptions,
@@ -27,6 +36,7 @@ export function EventSearchFilterPanel({
   initialFilters,
   shouldRunInitialSearch,
   isFiltered,
+  hasLoadError,
   onSearchResults,
   onSearchCleared,
   onResultClick,
@@ -125,7 +135,7 @@ export function EventSearchFilterPanel({
             id="event-text-search"
             name="event-text-search"
             type="text"
-            aria-label="Text"
+            aria-label="Search events by name or description"
             value={search}
             onChange={(changeEvent) => {
               setSearch(changeEvent.target.value);
@@ -268,7 +278,7 @@ export function EventSearchFilterPanel({
           </ul>
         ) : (
           <p className="mt-2 text-sm text-slate-600">
-            {isFiltered ? "No events match your search and filters." : "No events yet. Click the map to add one."}
+            {getEmptyResultsMessage(isFiltered, hasLoadError)}
           </p>
         )}
       </div>

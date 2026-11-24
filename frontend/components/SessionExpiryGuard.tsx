@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { ACCESS_TOKEN_EXPIRED_ERROR } from "../lib/authSession";
-import { withBasePath } from "../lib/basePath";
+import { signOutToSignIn } from "../lib/signOutToSignIn";
 
 export default function SessionExpiryGuard() {
   const { data: session } = useSession();
@@ -11,7 +11,7 @@ export default function SessionExpiryGuard() {
 
   useEffect(() => {
     if (isExpired) {
-      void signOut({ callbackUrl: withBasePath("/auth/signin") });
+      void signOutToSignIn();
     }
   }, [isExpired]);
 

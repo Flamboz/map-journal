@@ -125,7 +125,9 @@ describe("EventPhotosCarousel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next attachment" }));
     fireEvent.click(screen.getByRole("button", { name: "Set as preview" }));
     expect(onSetPreviewPhoto).toHaveBeenCalledWith("550e8400-e29b-41d4-a716-446655440012");
+    expect(screen.getByText("Attachment 1 of 2")).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Next attachment" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete attachment" }));
     expect(onDeletePhoto).toHaveBeenCalledWith("550e8400-e29b-41d4-a716-446655440012");
 

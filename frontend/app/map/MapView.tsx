@@ -225,6 +225,7 @@ export default function MapView({ initialError = null, focusEventId = null }: Ma
         initialFilters={search.panelFilters}
         shouldRunInitialSearch={search.activeSearch === null}
         isFiltered={search.activeSearch !== null}
+        hasLoadError={eventsError}
         onSearchResults={handleSearchResults}
         onSearchCleared={handleSearchCleared}
         onResultClick={handleResultClick}

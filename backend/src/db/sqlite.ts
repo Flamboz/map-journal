@@ -22,6 +22,8 @@ async function init() {
     db = new SQL.Database();
   }
 
+  registerFunctions(db);
+
   // create tables if needed
   await run(`
     CREATE TABLE IF NOT EXISTS users (
@@ -196,9 +198,18 @@ async function ensureEventsAndPhotosSchema() {
   `);
 }
 
+function lowerCaseText(value: SqlValue): SqlValue {
+  return typeof value === "string" ? value.toLowerCase() : value;
+}
+
+function registerFunctions(database: Database) {
+  database.create_function("unicode_lower", lowerCaseText);
+}
+
 function persist() {
   if (!db) return;
   const data = db.export();
+  registerFunctions(db);
   const buffer = Buffer.from(data);
   fs.writeFileSync(DB_PATH, buffer);
 }

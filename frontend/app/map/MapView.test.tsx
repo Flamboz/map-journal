@@ -483,7 +483,7 @@ describe("MapView", () => {
       expect(fetchUserEvents).toHaveBeenCalledWith("token-1");
     });
 
-    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Cafe" } });
+    fireEvent.change(screen.getByLabelText("Search events by name or description"), { target: { value: "Cafe" } });
     fireEvent.change(screen.getByLabelText("Date from"), { target: { value: "2026-03-01" } });
     fireEvent.change(screen.getByLabelText("Date to"), { target: { value: "2026-03-10" } });
     fireEvent.change(screen.getByLabelText("Visit company"), { target: { value: "Friends" } });
@@ -530,7 +530,7 @@ describe("MapView", () => {
     await waitFor(() => expect(screen.getAllByTestId("marker")).toHaveLength(2));
     expect(screen.getByText("All events (2)")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Cafe" } });
+    fireEvent.change(screen.getByLabelText("Search events by name or description"), { target: { value: "Cafe" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
     expect(await screen.findByText("Matching events (1)")).toBeInTheDocument();
@@ -613,7 +613,7 @@ describe("MapView", () => {
     render(<MapView />);
     await waitFor(() => expect(fetchUserEvents).toHaveBeenCalledTimes(1));
 
-    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Cafe" } });
+    fireEvent.change(screen.getByLabelText("Search events by name or description"), { target: { value: "Cafe" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(await screen.findByText("Matching events (1)")).toBeInTheDocument();
 
@@ -629,7 +629,7 @@ describe("MapView", () => {
 
     expect(await screen.findByRole("button", { name: "Continue draft" })).toBeInTheDocument();
     expect(screen.getByLabelText("Name", { selector: "input" })).toHaveValue("Half-written");
-    expect(screen.getByLabelText("Text")).toHaveValue("Cafe");
+    expect(screen.getByLabelText("Search events by name or description")).toHaveValue("Cafe");
     expect(fetchUserEvents).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
   });

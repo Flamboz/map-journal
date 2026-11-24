@@ -154,6 +154,12 @@ export function EventVisibilityFields({ form, disabled = false }: EventVisibilit
                   setPendingEmail(event.target.value);
                   if (addError) setAddError(null);
                 }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void handleAddRecipient();
+                  }
+                }}
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
                 disabled={disabled || isAdding}

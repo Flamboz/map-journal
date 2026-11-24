@@ -62,6 +62,7 @@ export default function EventPhotosCarousel({
     const currentPhoto = photos[safePhotoIndex];
     if (onSetPreviewPhoto && currentPhoto && !isUpdatingPhotos && safePhotoIndex !== 0) {
       onSetPreviewPhoto(currentPhoto.id);
+      setPhotoIndex(0);
     }
   }
 

@@ -15,4 +15,19 @@ describe("EventDetailsReadOnlyView", () => {
       "/?event=550e8400-e29b-41d4-a716-446655440077",
     );
   });
+
+  it("shows the owner instead of an empty recipient list to someone the event is shared with", () => {
+    const event = makeMapEvent({
+      accessLevel: "shared",
+      visibility: "share_with",
+      ownerEmail: "owner@example.com",
+      sharedWithEmails: [],
+    });
+
+    render(<EventDetailsReadOnlyView event={event} dateText="2 May 2026" />);
+
+    expect(screen.getByText("SHARED BY")).toBeInTheDocument();
+    expect(screen.getByText("owner@example.com")).toBeInTheDocument();
+    expect(screen.queryByText("SHARED WITH")).not.toBeInTheDocument();
+  });
 });

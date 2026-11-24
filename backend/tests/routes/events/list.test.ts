@@ -42,6 +42,27 @@ describe("list events route", () => {
     expect(response.json().events[0].name).toBe("Cafe Break");
   });
 
+  it("matches the search text regardless of letter case", async () => {
+    const { userId, authHeaders } = await registerUser(context, "event-search-case@example.com");
+    await createEvent(context.run, { userId, title: "Cafe Break" });
+    await createEvent(context.run, { userId, title: "Кав'ярня Світ" });
+    await createEvent(context.run, { userId, title: "Museum Day" });
+
+    const latinResponse = await context.app.inject({
+      method: "GET",
+      url: "/events?search=CAFE",
+      headers: authHeaders,
+    });
+    const cyrillicResponse = await context.app.inject({
+      method: "GET",
+      url: `/events?search=${encodeURIComponent("світ")}`,
+      headers: authHeaders,
+    });
+
+    expect(latinResponse.json().events.map((event: { name: string }) => event.name)).toEqual(["Cafe Break"]);
+    expect(cyrillicResponse.json().events.map((event: { name: string }) => event.name)).toEqual(["Кав'ярня Світ"]);
+  });
+
   it("requires authentication", async () => {
     const response = await context.app.inject({
       method: "GET",

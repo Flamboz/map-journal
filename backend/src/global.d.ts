@@ -17,6 +17,7 @@ declare module "sql.js" {
     prepare(sql: string): Statement;
     exec(sql: string): QueryExecResult[];
     export(): Uint8Array;
+    create_function(name: string, func: (value: SqlValue) => SqlValue): Database;
   }
 
   export interface SqlJsStatic {

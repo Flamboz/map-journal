@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { fetchEventById } from "../../../lib/api";
-import { isApiErrorCode } from "../../../lib/api/errors";
+import { isApiErrorCode, isUnauthorizedError } from "../../../lib/api/errors";
 import EventDetailsClient from "./EventDetailsClient";
 import EventDetailsMediaFallback from "./EventDetailsMediaFallback";
 
@@ -36,6 +36,10 @@ export default async function EventDetailsPageContent({
   } catch (error) {
     if (isApiErrorCode(error, "EVENT_NOT_FOUND")) {
       redirect("/?error=event-not-found");
+    }
+
+    if (isUnauthorizedError(error)) {
+      redirect(`/auth/signin?callbackUrl=${encodeURIComponent(`/events/${eventId}`)}`);
     }
 
     throw error;

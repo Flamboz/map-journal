@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 const TOAST_DURATION_MS = 6000;
 
@@ -12,14 +12,24 @@ type SavedEventToastProps = {
 };
 
 export function SavedEventToast({ eventName, isHiddenByFilters, onShow, onDismiss }: SavedEventToastProps) {
+  const [isPaused, setIsPaused] = useState(false);
+
   useEffect(() => {
+    if (isPaused) {
+      return;
+    }
+
     const timeoutId = window.setTimeout(onDismiss, TOAST_DURATION_MS);
     return () => window.clearTimeout(timeoutId);
-  }, [onDismiss]);
+  }, [isPaused, onDismiss]);
 
   return (
     <div
       role="status"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
       className="absolute bottom-6 left-1/2 z-[1250] flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-[color:var(--topbar-bg)] py-1.5 pl-4 pr-1.5 text-sm text-white shadow-lg"
     >
       <span className="truncate">

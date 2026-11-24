@@ -2,6 +2,8 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { replaceSearchParams } from "../../lib/replaceSearchParams";
 import { useRefreshWhenStale } from "../components/useRefreshWhenStale";
 import { fetchLastMapPosition, fetchUserEvents, type MapEvent } from "../../lib/api";
+import { isUnauthorizedError } from "../../lib/api/errors";
+import { signOutToSignIn } from "../../lib/signOutToSignIn";
 import { WORLD_CENTER, WORLD_ZOOM } from "./mapViewConstants";
 import type { CenterState } from "./mapViewTypes";
 
@@ -94,6 +96,9 @@ export function useMapBootstrapData({
         setIsLinkedEventMissing(
           linkedEventId !== null && !eventsResult.value.some((event) => event.id === linkedEventId),
         );
+      } else if (isUnauthorizedError(eventsResult.reason)) {
+        void signOutToSignIn();
+        return;
       } else {
         setEvents([]);
         setEventsError(true);
