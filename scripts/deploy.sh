@@ -14,6 +14,9 @@ if [ "$(id -u)" -eq 0 ]; then
   exec sudo -u "$APP_USER" -H bash -l "$0" "$@"
 fi
 
+# No terminal here: let pnpm replace node_modules without asking.
+export CI=true
+
 exec 9>/tmp/deploy-map-journal.lock
 flock 9
 
