@@ -11,7 +11,7 @@ FRONTEND_PORT=3000
 
 # The deploy key logs in as root; pm2 and the checkout belong to $APP_USER.
 if [ "$(id -u)" -eq 0 ]; then
-  exec sudo -u "$APP_USER" -H bash -l "$0" "$@"
+  exec sudo -u "$APP_USER" -H bash "$0" "$@"
 fi
 
 # No terminal here: let pnpm replace node_modules without asking.
