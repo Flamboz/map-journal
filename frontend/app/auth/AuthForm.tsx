@@ -3,6 +3,7 @@
 import type { FieldErrors, UseFormRegister } from "react-hook-form";
 import type { AuthFormValues } from "./auth-schema";
 import { FieldError, getFieldErrorProps } from "../components/FieldError";
+import { Button, ButtonVariant } from "../components/Button";
 
 type AuthFormProps = {
   register: UseFormRegister<AuthFormValues>;
@@ -71,13 +72,9 @@ export function AuthForm({
       </div>
 
       <div>
-        <button
-          className="w-full rounded-[var(--radius-md)] bg-[color:var(--accent-primary)] px-4 py-3 text-sm font-semibold text-white transition hover:translate-y-[-1px] hover:bg-[color:var(--accent-primary-strong)] hover:shadow-[0_10px_24px_rgba(180,72,42,0.3)] disabled:opacity-50"
-          type="submit"
-          disabled={isSubmitting}
-        >
+        <Button type="submit" variant={ButtonVariant.Primary} fullWidth disabled={isSubmitting}>
           {submitLabel}
-        </button>
+        </Button>
       </div>
 
       {serverError && (

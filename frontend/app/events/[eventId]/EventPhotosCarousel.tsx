@@ -5,6 +5,7 @@ import type { MapEventPhoto } from "../../../lib/api";
 import { getNeighbourPhotoUrls, getVideoPosterSrc, isVideoMedia } from "../../../lib/media";
 import { FadeInImage, usePreloadImages } from "../../components/FadeInImage";
 import AttachmentViewerModal from "./AttachmentViewerModal";
+import { IconButton, IconButtonVariant } from "../../components/IconButton";
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, TrashIcon } from "../../components/icons";
 
 type EventPhotosCarouselProps = {
@@ -196,22 +197,22 @@ export default function EventPhotosCarousel({
 
         {hasMultiplePhotos && (
           <>
-            <button
-              type="button"
+            <IconButton
               aria-label="Previous attachment"
+              variant={IconButtonVariant.Overlay}
               onClick={showPreviousPhoto}
-              className="absolute left-3 top-1/2 z-20 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 border border-gray-100 pointer-coarse:h-11 pointer-coarse:w-11 text-amber-700 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
-              >
-                <ChevronLeftIcon />
-              </button>
-            <button
-              type="button"
-              aria-label="Next attachment"
-              onClick={showNextPhoto}
-              className="absolute right-3 top-1/2 z-20 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 border border-gray-100 pointer-coarse:h-11 pointer-coarse:w-11 text-amber-700 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
+              className="absolute top-1/2 z-20 -translate-y-1/2 left-3"
             >
-              <ChevronRightIcon />
-            </button>
+              <ChevronLeftIcon className="h-5 w-5" />
+            </IconButton>
+            <IconButton
+              aria-label="Next attachment"
+              variant={IconButtonVariant.Overlay}
+              onClick={showNextPhoto}
+              className="absolute top-1/2 z-20 -translate-y-1/2 right-3"
+            >
+              <ChevronRightIcon className="h-5 w-5" />
+            </IconButton>
           </>
         )}
       </div>

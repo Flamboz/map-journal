@@ -3,6 +3,8 @@
 import type { MapEventPhoto } from "../../../lib/api";
 import { getVideoPosterSrc, isVideoMedia } from "../../../lib/media";
 import { FadeInImage } from "../../components/FadeInImage";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "../../components/icons";
+import { IconButton, IconButtonVariant } from "../../components/IconButton";
 import { useDialogFocus } from "../../components/useDialogFocus";
 
 type AttachmentViewerModalProps = {
@@ -43,14 +45,9 @@ export default function AttachmentViewerModal({
       />
 
       <div className="relative z-[1301] max-h-full w-full max-w-5xl overflow-y-auto rounded-xl bg-white p-3 shadow-lg sm:p-4">
-        <button
-          type="button"
-          aria-label="Close attachment viewer"
-          onClick={onClose}
-          className="absolute right-3 top-3 z-10 inline-flex h-9 min-w-9 items-center justify-center rounded bg-white/90 px-2 text-lg font-semibold text-gray-800 pointer-coarse:h-11 pointer-coarse:min-w-11"
-        >
-          ×
-        </button>
+        <IconButton aria-label="Close attachment viewer" onClick={onClose} className="absolute right-3 top-3 z-30">
+          <CloseIcon />
+        </IconButton>
 
         <div className="relative h-[60dvh] overflow-hidden rounded-lg bg-black sm:h-[70dvh]">
           {isVideoMedia(photo) ? (
@@ -72,26 +69,22 @@ export default function AttachmentViewerModal({
 
           {photoCount > 1 && (
             <>
-              <button
-                type="button"
+              <IconButton
                 aria-label="Previous attachment in modal"
+                variant={IconButtonVariant.Overlay}
                 onClick={onPrevious}
-                className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 border border-gray-100 text-amber-800 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
+                className="absolute top-1/2 z-20 -translate-y-1/2 left-3"
               >
-                <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M15 18l-6-6 6-6" />
-                </svg>
-              </button>
-              <button
-                type="button"
+                <ChevronLeftIcon className="h-5 w-5" />
+              </IconButton>
+              <IconButton
                 aria-label="Next attachment in modal"
+                variant={IconButtonVariant.Overlay}
                 onClick={onNext}
-                className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 border border-gray-100 text-amber-800 shadow-sm hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-200"
+                className="absolute top-1/2 z-20 -translate-y-1/2 right-3"
               >
-                <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M9 6l6 6-6 6" />
-                </svg>
-              </button>
+                <ChevronRightIcon className="h-5 w-5" />
+              </IconButton>
             </>
           )}
         </div>

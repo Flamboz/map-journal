@@ -6,6 +6,9 @@ import { useObjectUrls } from "../components/useObjectUrls";
 import { createPortal } from "react-dom";
 import { useDialogFocus } from "../components/useDialogFocus";
 import { MediaThumbnail } from "../components/MediaThumbnail";
+import { Button, ButtonVariant } from "../components/Button";
+import { CloseIcon } from "../components/icons";
+import { IconButton, IconButtonVariant } from "../components/IconButton";
 
 type AttachmentUploadModalProps = {
   onAdd: (files: File[]) => void;
@@ -116,17 +119,9 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
       <div className="relative z-[1401] flex max-h-full w-full max-w-lg flex-col rounded-xl bg-white shadow-xl">
         <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--border-soft)] px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">Add attachments</h2>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={onClose}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-[color:var(--paper-muted)] pointer-coarse:h-11 pointer-coarse:w-11"
-          >
-            <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 6l12 12" />
-              <path d="M18 6L6 18" />
-            </svg>
-          </button>
+          <IconButton aria-label="Close" variant={IconButtonVariant.Plain} onClick={onClose}>
+            <CloseIcon />
+          </IconButton>
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
@@ -194,21 +189,12 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[color:var(--border-soft)] px-5 py-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-[color:var(--paper-muted)]"
-          >
+          <Button variant={ButtonVariant.Secondary} onClick={onClose}>
             Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={stagedFiles.length === 0}
-            className="rounded-[var(--radius-md)] bg-[color:var(--accent-primary)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[color:var(--accent-primary-strong)] disabled:opacity-50"
-          >
+          </Button>
+          <Button variant={ButtonVariant.Primary} onClick={handleAdd} disabled={stagedFiles.length === 0}>
             {addLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>,

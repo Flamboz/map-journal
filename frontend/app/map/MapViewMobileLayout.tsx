@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { CloseIcon } from "../components/icons";
+import { ButtonVariant, buttonClassName } from "../components/Button";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, FilterIcon } from "../components/icons";
+import { IconButton, IconButtonVariant } from "../components/IconButton";
 
 type MapViewMobileLayoutProps = {
   mapCanvas: ReactNode;
@@ -19,19 +21,7 @@ type MapViewMobileLayoutProps = {
   onDiscardDraft: () => void;
 };
 
-const MAP_PILL_BUTTON_CLASS =
-  "absolute top-3 z-[1200] min-h-11 rounded-full border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 text-xs font-semibold uppercase tracking-wide text-slate-700 shadow";
-
-const DRAWER_CLOSE_BUTTON_CLASS =
-  "pointer-events-auto absolute right-5 top-5 z-[1210] inline-flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] text-slate-700 shadow-sm transition hover:bg-[color:var(--paper-muted)]";
-
-function ChevronIcon({ path }: { path: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d={path} />
-    </svg>
-  );
-}
+const DRAWER_CLOSE_BUTTON_CLASS = "pointer-events-auto absolute right-5 top-5 z-[1210]";
 
 export function MapViewMobileLayout({
   mapCanvas,
@@ -68,32 +58,32 @@ export function MapViewMobileLayout({
     <>
       <button
         type="button"
-        className={`${MAP_PILL_BUTTON_CLASS} left-3`}
+        className={buttonClassName({ variant: ButtonVariant.Secondary, className: "absolute left-3 top-3 z-[1200] shadow-md" })}
         aria-label={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : "Filters"}
         onClick={onOpenSidebar}
       >
-        {activeFilterCount > 0 ? `Filters · ${activeFilterCount}` : "Filters"}
+        <FilterIcon className="h-4 w-4" />
+        Filters
+        {activeFilterCount > 0 && (
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[color:var(--accent-primary)] px-1.5 text-xs text-white">
+            {activeFilterCount}
+          </span>
+        )}
       </button>
 
       {hasDraft && !isDraftOpen && (
         <div className="absolute right-3 top-3 z-[1200] flex items-center gap-2">
           <button
             type="button"
-            className="min-h-11 rounded-full bg-[color:var(--accent-primary)] px-4 text-sm font-semibold text-white shadow"
+            className={buttonClassName({ variant: ButtonVariant.Primary, className: "shadow-md" })}
             onClick={onOpenDraft}
           >
             {isDraftDirty ? "Continue draft" : "Add event here"}
           </button>
           {!isDraftDirty && (
-            <button
-              type="button"
-              aria-label="Remove pin"
-              title="Remove pin"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] text-slate-700 shadow"
-              onClick={onDiscardDraft}
-            >
+            <IconButton aria-label="Remove pin" title="Remove pin" onClick={onDiscardDraft}>
               <CloseIcon />
-            </button>
+            </IconButton>
           )}
         </div>
       )}
@@ -110,16 +100,16 @@ export function MapViewMobileLayout({
         }`}
         inert={!isSidebarOpen}
       >
-        <button
+        <IconButton
           ref={sidebarCloseRef}
-          type="button"
           aria-label="Close filters panel"
           title="Close"
+          variant={IconButtonVariant.Surface}
           className={DRAWER_CLOSE_BUTTON_CLASS}
           onClick={onCloseSidebar}
         >
-          <ChevronIcon path="M15 18l-6-6 6-6" />
-        </button>
+          <ChevronLeftIcon className="h-5 w-5" />
+        </IconButton>
         {sidebar}
       </div>
 
@@ -133,16 +123,16 @@ export function MapViewMobileLayout({
         }`}
         inert={!isDraftVisible}
       >
-        <button
+        <IconButton
           ref={draftCloseRef}
-          type="button"
           aria-label="Close draft panel"
           title="Close"
+          variant={IconButtonVariant.Surface}
           className={DRAWER_CLOSE_BUTTON_CLASS}
           onClick={onCloseDraft}
         >
-          <ChevronIcon path="M9 18l6-6-6-6" />
-        </button>
+          <ChevronRightIcon className="h-5 w-5" />
+        </IconButton>
         <div className="pointer-events-auto h-full overflow-y-auto overscroll-contain rounded-l-[var(--radius-lg)] border-l border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] p-4">
           {draftPanel}
         </div>

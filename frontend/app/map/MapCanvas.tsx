@@ -14,8 +14,11 @@ import { FitBounds, type FitBoundsRequest, MapEventsHandler, RecenterMap } from 
 import { getMarkerLabel, type MapEventGroup } from "./mapViewHelpers";
 import type { CenterState, Coordinates } from "./mapViewTypes";
 
+// One stack of map buttons, drawn like Leaflet's zoom buttons (styled in globals.css) so all map controls match.
+const MAP_CONTROL_STACK_CLASS =
+  "absolute bottom-8 right-3 z-[1000] flex flex-col divide-y divide-[color:var(--border-soft)] overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] shadow-md";
 const MAP_CONTROL_BUTTON_CLASS =
-  "absolute right-3 z-[1000] inline-flex h-8 w-8 items-center justify-center rounded bg-white/90 text-gray-700 shadow hover:bg-white pointer-coarse:h-11 pointer-coarse:w-11";
+  "inline-flex h-9 w-9 items-center justify-center text-slate-700 transition hover:bg-[color:var(--paper-muted)] disabled:cursor-wait pointer-coarse:h-11 pointer-coarse:w-11";
 
 type DraftCoordinates = {
   lat: number;
@@ -110,66 +113,68 @@ export function MapCanvas({
         )}
       </MapContainer>
 
-      {groupedEvents.length > 0 && (
+      <div className={MAP_CONTROL_STACK_CLASS}>
+        {groupedEvents.length > 0 && (
+          <button
+            type="button"
+            aria-label="Show all events"
+            title="Show all events"
+            onClick={onShowAllEvents}
+            className={MAP_CONTROL_BUTTON_CLASS}
+          >
+            <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+              <circle cx="12" cy="12" r="2" fill="currentColor" />
+            </svg>
+          </button>
+        )}
+
         <button
           type="button"
-          aria-label="Show all events"
-          title="Show all events"
-          onClick={onShowAllEvents}
-          className={`${MAP_CONTROL_BUTTON_CLASS} bottom-[7rem] pointer-coarse:bottom-[8.75rem]`}
+          aria-label="Go to current location"
+          title="Current location"
+          onClick={onLocate}
+          disabled={isLocating}
+          aria-busy={isLocating}
+          className={MAP_CONTROL_BUTTON_CLASS}
         >
-          <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          <svg aria-hidden="true" className={`h-4 w-4 ${isLocating ? "animate-pulse" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="7" />
             <circle cx="12" cy="12" r="2" fill="currentColor" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
           </svg>
         </button>
-      )}
 
-      <button
-        type="button"
-        aria-label="Go to current location"
-        title="Current location"
-        onClick={onLocate}
-        disabled={isLocating}
-        aria-busy={isLocating}
-        className={`${MAP_CONTROL_BUTTON_CLASS} bottom-[4.5rem] disabled:cursor-wait pointer-coarse:bottom-[5.75rem]`}
-      >
-        <svg aria-hidden="true" className={`h-4 w-4 ${isLocating ? "animate-pulse" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="7" />
-          <circle cx="12" cy="12" r="2" fill="currentColor" />
-          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-        </svg>
-      </button>
-
-      {isFullscreenSupported && (
-        <button
-          type="button"
-          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-          onClick={onToggleFullscreen}
-          className={`${MAP_CONTROL_BUTTON_CLASS} bottom-8`}
-        >
-          {isFullscreen ? (
-            <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M8 3v3a2 2 0 0 1-2 2H3" />
-              <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
-              <path d="M3 16h3a2 2 0 0 1 2 2v3" />
-              <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
-            </svg>
-          ) : (
-            <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 8V5a2 2 0 0 1 2-2h3" />
-              <path d="M16 3h3a2 2 0 0 1 2 2v3" />
-              <path d="M21 16v3a2 2 0 0 1-2 2h-3" />
-              <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
-            </svg>
-          )}
-        </button>
-      )}
+        {isFullscreenSupported && (
+          <button
+            type="button"
+            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            onClick={onToggleFullscreen}
+            className={MAP_CONTROL_BUTTON_CLASS}
+          >
+            {isFullscreen ? (
+              <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+                <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+                <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+                <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 8V5a2 2 0 0 1 2-2h3" />
+                <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+                <path d="M21 16v3a2 2 0 0 1-2 2h-3" />
+                <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
+              </svg>
+            )}
+          </button>
+        )}
+      </div>
 
       {locationError && (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-[4.5rem] right-14 z-[1000] max-w-[calc(100%-5rem)] rounded bg-black/75 px-3 py-1.5 text-sm text-white pointer-coarse:bottom-[5.75rem] pointer-coarse:right-16"
+          className="pointer-events-none absolute bottom-8 right-16 z-[1000] max-w-[calc(100%-5rem)] rounded bg-black/75 px-3 py-1.5 text-sm text-white pointer-coarse:right-[4.5rem]"
         >
           {locationError}
         </div>

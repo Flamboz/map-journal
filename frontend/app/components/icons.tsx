@@ -113,3 +113,11 @@ export function MapPinIcon({ className }: IconProps) {
     </StrokeIcon>
   );
 }
+
+export function FilterIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className} strokeWidth={1.75}>
+      <path d="M4 6h16M7 12h10M10 18h4" />
+    </StrokeIcon>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Button, ButtonVariant } from "./Button";
 
 type DiscardChangesPromptProps = {
   message: string;
@@ -24,23 +25,12 @@ export function DiscardChangesPrompt({
   return (
     <div role="alertdialog" aria-label={message} className="flex flex-wrap items-center justify-end gap-2">
       <p className="mr-auto text-sm font-medium text-slate-800">{message}</p>
-      <button
-        ref={keepEditingRef}
-        type="button"
-        onClick={onKeepEditing}
-        disabled={isBusy}
-        className="rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-[color:var(--paper-muted)] disabled:opacity-60 pointer-coarse:min-h-11"
-      >
+      <Button ref={keepEditingRef} variant={ButtonVariant.Secondary} onClick={onKeepEditing} disabled={isBusy}>
         Keep editing
-      </button>
-      <button
-        type="button"
-        onClick={onDiscard}
-        disabled={isBusy}
-        className="rounded-[var(--radius-md)] border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60 pointer-coarse:min-h-11"
-      >
+      </Button>
+      <Button variant={ButtonVariant.DangerQuiet} onClick={onDiscard} disabled={isBusy}>
         Discard
-      </button>
+      </Button>
     </div>
   );
 }

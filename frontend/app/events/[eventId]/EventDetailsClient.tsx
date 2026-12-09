@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, ButtonVariant } from "../../components/Button";
 import { type ReactNode, useEffect, useReducer, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -150,24 +151,20 @@ export default function EventDetailsClient({ initialEvent, pinNavigation, mediaP
             <EventPhotosCarousel photos={state.event.photos} eventName={state.event.name} />
 
             {canEdit && (
-              <div className="flex items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={deletion.openConfirm}
-                  disabled={deletion.isDeleting}
-                  className="rounded-lg border border-red-200 bg-white px-4 py-3 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {deletion.isDeleting ? "Deleting..." : "Delete event"}
-                </button>
-
-                <button
-                  type="button"
+              <div className="flex flex-col gap-2 sm:flex-row-reverse sm:items-center sm:justify-between">
+                {/* Phones: full-width Edit with Delete below it; wider screens: Delete left, Edit right. */}
+                <Button
+                  variant={ButtonVariant.Primary}
                   onClick={startEditing}
                   disabled={deletion.isDeleting}
-                  className="rounded-full bg-slate-900 px-6 py-3 text-sm font-medium text-white hover:bg-slate-800"
+                  className="w-full sm:w-auto"
                 >
                   Edit event
-                </button>
+                </Button>
+
+                <Button variant={ButtonVariant.DangerQuiet} onClick={deletion.openConfirm} disabled={deletion.isDeleting}>
+                  {deletion.isDeleting ? "Deleting..." : "Delete event"}
+                </Button>
               </div>
             )}
           </>

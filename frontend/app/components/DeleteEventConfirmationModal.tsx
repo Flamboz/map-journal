@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Button, ButtonVariant } from "./Button";
 import { useDialogFocus } from "./useDialogFocus";
 
 type DeleteEventConfirmationModalProps = {
@@ -51,22 +52,12 @@ export default function DeleteEventConfirmationModal({
         <p className="mt-2 text-sm text-gray-600">This will permanently delete the event and all associated attachments.</p>
 
         <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={handleCancel}
-            disabled={isDeletingEvent}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <Button variant={ButtonVariant.Secondary} onClick={handleCancel} disabled={isDeletingEvent}>
             Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={isDeletingEvent}
-            className="rounded-md border border-red-300 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          </Button>
+          <Button variant={ButtonVariant.Danger} onClick={onConfirm} disabled={isDeletingEvent}>
             {isDeletingEvent ? "Deleting..." : "Delete"}
-          </button>
+          </Button>
         </div>
 
         {errorMessage && <p className="mt-3 text-sm text-red-600">{errorMessage}</p>}

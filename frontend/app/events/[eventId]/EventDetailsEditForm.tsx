@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { DiscardChangesPrompt } from "../../components/DiscardChangesPrompt";
+import { Button, ButtonVariant } from "../../components/Button";
 import { EventVisibilityFields } from "../../components/EventVisibilityFields";
 import {
   EventDateRangeFields,
@@ -71,22 +72,13 @@ export default function EventDetailsEditForm({
           }}
         />
       ) : (
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={handleCancel}
-            disabled={isBusy}
-            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+        <div className="flex justify-end gap-2">
+          <Button variant={ButtonVariant.Secondary} onClick={handleCancel} disabled={isBusy}>
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isBusy}
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          </Button>
+          <Button type="submit" variant={ButtonVariant.Primary} disabled={isBusy}>
             {isSaving ? "Saving..." : "Save changes"}
-          </button>
+          </Button>
         </div>
       )}
     </form>

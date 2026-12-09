@@ -6,6 +6,7 @@ import { lookupShareableUserEmail } from "../../lib/api";
 import type { EventFormState } from "../../lib/eventForm";
 import { useAuthSession } from "../../lib/useAuthSession";
 import { FieldError, getFieldErrorProps } from "./FieldError";
+import { Button, ButtonVariant } from "./Button";
 import { LockIcon, UsersIcon } from "./icons";
 
 type EventVisibilityFieldsProps = {
@@ -203,14 +204,9 @@ export function EventVisibilityFields({ form, disabled = false }: EventVisibilit
                 ) : null;
               })()}
             </div>
-            <button
-              type="button"
-              onClick={() => void handleAddRecipient()}
-              disabled={disabled || isAdding}
-              className="rounded-[var(--radius-md)] bg-[color:var(--topbar-bg)] px-4 py-2 text-sm font-semibold text-[color:var(--topbar-text)] transition hover:bg-[color:var(--topbar-ctrl-hover)] disabled:opacity-60"
-            >
+            <Button variant={ButtonVariant.Secondary} onClick={() => void handleAddRecipient()} disabled={disabled || isAdding}>
               {isAdding ? "Adding..." : "Add"}
-            </button>
+            </Button>
           </div>
 
           {(sharedWithEmails.length > 0 || addError || sharedWithError) && (

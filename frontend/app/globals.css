@@ -95,6 +95,28 @@ body {
   overflow-wrap: break-word;
 }
 
+/* Leaflet's zoom buttons, drawn like the app's own map button stack (MapCanvas). */
+.leaflet-bar {
+  overflow: hidden;
+  border: 1px solid var(--border-soft) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1) !important;
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+  color: rgb(51 65 85);
+  background: var(--paper-surface);
+  border-bottom-color: var(--border-soft);
+}
+
+.leaflet-bar a:hover {
+  background: var(--paper-muted);
+}
+
 @media (pointer: coarse) {
   input,
   select,

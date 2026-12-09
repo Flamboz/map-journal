@@ -14,6 +14,7 @@ import {
   FieldLabel,
 } from "../components/EventFormFields";
 import { DiscardChangesPrompt } from "../components/DiscardChangesPrompt";
+import { Button, ButtonVariant } from "../components/Button";
 import { EventVisibilityFields } from "../components/EventVisibilityFields";
 import { useUnsavedChangesWarning } from "../components/useUnsavedChangesWarning";
 import { AttachmentGrid } from "./AttachmentGrid";
@@ -141,22 +142,12 @@ export function EventDraftForm({
 
       {draftPosition && !isConfirmingDiscard && (
         <div className="sticky -bottom-4 -mx-4 -mb-4 mt-4 flex justify-end gap-2 rounded-b-[var(--radius-lg)] border-t border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-3">
-          <button
-            type="button"
-            onClick={handleCancel}
-            className="rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-[color:var(--paper-muted)] pointer-coarse:min-h-11"
-            disabled={isSaving}
-          >
+          <Button variant={ButtonVariant.Secondary} onClick={handleCancel} disabled={isSaving}>
             {hasCreatedEvent ? "Close" : "Cancel"}
-          </button>
-          <button
-            type="button"
-            onClick={submit}
-            className="rounded-[var(--radius-md)] bg-[color:var(--accent-primary)] px-6 py-2 text-sm font-semibold text-white transition hover:translate-y-[-1px] hover:bg-[color:var(--accent-primary-strong)] hover:shadow-[0_10px_24px_rgba(180,72,42,0.35)] disabled:opacity-60 pointer-coarse:min-h-11"
-            disabled={isSaving || hasCreatedEvent}
-          >
+          </Button>
+          <Button variant={ButtonVariant.Primary} onClick={submit} disabled={isSaving || hasCreatedEvent}>
             {saveButtonLabel}
-          </button>
+          </Button>
         </div>
       )}
     </section>

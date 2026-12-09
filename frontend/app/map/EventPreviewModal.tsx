@@ -8,6 +8,7 @@ import { EventSummaryCard } from "../components/EventSummaryCard";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PencilIcon, TrashIcon } from "../components/icons";
 import { useDeleteEvent } from "../components/useDeleteEvent";
 import { useDialogFocus } from "../components/useDialogFocus";
+import { IconButton, IconButtonVariant } from "../components/IconButton";
 
 type EventPreviewModalProps = {
   events: MapEvent[];
@@ -17,9 +18,6 @@ type EventPreviewModalProps = {
   onNext: () => void;
   onDelete: (eventId: string) => void;
 };
-
-const FOOTER_ICON_BUTTON_CLASS =
-  "inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] text-slate-600 transition hover:bg-[color:var(--paper-muted)] hover:text-slate-900 pointer-coarse:h-11 pointer-coarse:w-11";
 
 export function EventPreviewModal({ events, currentIndex, onClose, onPrevious, onNext, onDelete }: EventPreviewModalProps) {
   const router = useRouter();
@@ -66,15 +64,9 @@ export function EventPreviewModal({ events, currentIndex, onClose, onPrevious, o
       <button type="button" aria-label="Close event preview" className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       <div className="relative z-[1201] flex max-h-full w-full max-w-md flex-col">
-        <button
-          type="button"
-          aria-label="Close"
-          title="Close"
-          className="absolute -right-2 -top-2 z-[1202] inline-flex h-9 w-9 items-center justify-center rounded-full border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] text-slate-700 shadow-md transition hover:bg-[color:var(--paper-muted)] pointer-coarse:h-11 pointer-coarse:w-11"
-          onClick={onClose}
-        >
+        <IconButton aria-label="Close" title="Close" className="absolute -right-2 -top-2 z-[1202]" onClick={onClose}>
           <CloseIcon />
-        </button>
+        </IconButton>
 
         <div className="min-h-0 overflow-y-auto rounded-[var(--radius-lg)] shadow-lg">
           <EventSummaryCard
@@ -85,15 +77,15 @@ export function EventPreviewModal({ events, currentIndex, onClose, onPrevious, o
                 <div className="flex items-center justify-between gap-3 border-t border-[color:var(--border-soft)] px-3 py-1.5">
                   {events.length > 1 ? (
                     <div className="flex items-center gap-1">
-                      <button type="button" aria-label="Previous event" className={FOOTER_ICON_BUTTON_CLASS} onClick={onPrevious}>
+                      <IconButton aria-label="Previous event" variant={IconButtonVariant.Plain} onClick={onPrevious}>
                         <ChevronLeftIcon />
-                      </button>
+                      </IconButton>
                       <span className="min-w-[2.5rem] text-center text-xs text-slate-500">
                         {currentIndex + 1}/{events.length}
                       </span>
-                      <button type="button" aria-label="Next event" className={FOOTER_ICON_BUTTON_CLASS} onClick={onNext}>
+                      <IconButton aria-label="Next event" variant={IconButtonVariant.Plain} onClick={onNext}>
                         <ChevronRightIcon />
-                      </button>
+                      </IconButton>
                     </div>
                   ) : (
                     <span />
@@ -101,20 +93,19 @@ export function EventPreviewModal({ events, currentIndex, onClose, onPrevious, o
 
                   {canEdit && (
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
+                      <IconButton
                         aria-label="Edit event"
-                        className={FOOTER_ICON_BUTTON_CLASS}
+                        variant={IconButtonVariant.Plain}
                         onClick={() => {
                           router.push(`/events/${currentEvent.id}?edit=true`);
                           onClose();
                         }}
                       >
                         <PencilIcon className="h-5 w-5" />
-                      </button>
-                      <button type="button" aria-label="Delete event" className={FOOTER_ICON_BUTTON_CLASS} onClick={deletion.openConfirm}>
+                      </IconButton>
+                      <IconButton aria-label="Delete event" variant={IconButtonVariant.Plain} onClick={deletion.openConfirm}>
                         <TrashIcon className="h-5 w-5" />
-                      </button>
+                      </IconButton>
                     </div>
                   )}
                 </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { fetchEventById } from "../../../lib/api";
+import { ButtonVariant, buttonClassName } from "../../components/Button";
 import { isApiErrorCode, isUnauthorizedError } from "../../../lib/api/errors";
 import EventDetailsClient from "./EventDetailsClient";
 import EventDetailsMediaFallback from "./EventDetailsMediaFallback";
@@ -51,7 +52,7 @@ export default async function EventDetailsPageContent({
     <div className="flex flex-wrap items-center gap-3">
       <Link
         href={`/events/${samePinNavigation.previousPinEventId}`}
-        className="inline-flex rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+        className={buttonClassName({ variant: ButtonVariant.Secondary })}
       >
         Previous event at this pin
       </Link>
@@ -60,7 +61,7 @@ export default async function EventDetailsPageContent({
       </p>
       <Link
         href={`/events/${samePinNavigation.nextPinEventId}`}
-        className="inline-flex rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+        className={buttonClassName({ variant: ButtonVariant.Secondary })}
       >
         Next event at this pin
       </Link>

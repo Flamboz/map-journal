@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition } from "react";
+import { Button, ButtonVariant, buttonClassName } from "./components/Button";
 
 type ErrorPageProps = {
   reset: () => void;
@@ -26,17 +27,10 @@ export default function ErrorPage({ reset }: ErrorPageProps) {
           Map Journal could not reach its server. Check your connection and try again.
         </p>
         <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="min-h-11 rounded-full bg-[color:var(--topbar-bg)] px-5 text-sm font-semibold text-white"
-          >
+          <Button variant={ButtonVariant.Primary} onClick={handleRetry}>
             Try again
-          </button>
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center rounded-full border border-[color:var(--border-soft)] px-5 text-sm font-semibold text-slate-900"
-          >
+          </Button>
+          <Link href="/" className={buttonClassName({ variant: ButtonVariant.Secondary })}>
             Back to map
           </Link>
         </div>

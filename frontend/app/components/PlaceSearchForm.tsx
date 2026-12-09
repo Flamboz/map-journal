@@ -1,6 +1,7 @@
 "use client";
 
 import type { PlaceSearchResult } from "../../lib/api";
+import { Button, ButtonVariant } from "./Button";
 import { usePlaceSearch } from "./usePlaceSearch";
 
 type PlaceSearchFormProps = {
@@ -43,13 +44,9 @@ export function PlaceSearchForm({
             disabled={disabled}
             className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
           />
-          <button
-            type="submit"
-            disabled={disabled || placeSearch.isSearching}
-            className="rounded-[var(--radius-md)] bg-[color:var(--topbar-bg)] px-4 py-2 text-sm font-semibold text-[color:var(--topbar-text)] transition hover:translate-y-[-1px] hover:bg-[color:var(--topbar-ctrl-hover)] disabled:opacity-60 pointer-coarse:min-h-11"
-          >
+          <Button type="submit" variant={ButtonVariant.Secondary} disabled={disabled || placeSearch.isSearching}>
             {placeSearch.isSearching ? "..." : submitLabel}
-          </button>
+          </Button>
         </div>
 
         {placeSearch.results.length > 0 && (

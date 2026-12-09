@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import type { EventSearchFilters, MapEvent } from "../../lib/api";
 import { formatEventDateRange } from "../../lib/dates";
 import { EventAccessBadge } from "../components/EventAccessBadge";
+import { Button, ButtonVariant } from "../components/Button";
 import { ActiveFilterChips, getActiveFilters } from "./ActiveFilterChips";
 import { EventFilterFields } from "./EventFilterFields";
 import { type EventFilterValues, hasActiveSearchFilters, toFilterValues, toSearchFilters } from "./eventSearchFilters";
@@ -126,13 +127,9 @@ export function EventSearchFilterPanel({
               onChange={changeValues}
             />
             {/* On a phone the open filters fill the screen, so offer the way back to the results. */}
-            <button
-              type="button"
-              onClick={() => setAreFiltersOpen(false)}
-              className="w-full rounded-[var(--radius-md)] bg-[color:var(--topbar-bg)] px-4 py-2 text-sm font-semibold text-[color:var(--topbar-text)] transition hover:bg-[color:var(--topbar-ctrl-hover)] pointer-coarse:min-h-11 lg:hidden"
-            >
+            <Button variant={ButtonVariant.Primary} fullWidth onClick={() => setAreFiltersOpen(false)} className="lg:hidden">
               {isSearching ? "Searching..." : `Show ${results.length} ${results.length === 1 ? "event" : "events"}`}
-            </button>
+            </Button>
           </>
         ) : (
           <ActiveFilterChips values={values} onChange={changeValues} />

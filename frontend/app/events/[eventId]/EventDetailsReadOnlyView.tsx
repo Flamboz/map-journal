@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonVariant, buttonClassName } from "../../components/Button";
 import type { MapEvent } from "../../../lib/api";
 import StarRating from "../../components/StarRating";
 import EmptyValue from "../../components/EmptyValue";
@@ -63,7 +64,7 @@ export default function EventDetailsReadOnlyView({ event, dateText }: EventDetai
           </div>
           <Link
             href={getEventMapHref(event.id)}
-            className="inline-flex min-h-11 items-center rounded-full border border-gray-300 px-4 text-sm font-medium text-slate-800 hover:bg-gray-50"
+            className={buttonClassName({ variant: ButtonVariant.Secondary })}
           >
             Show on map
           </Link>
