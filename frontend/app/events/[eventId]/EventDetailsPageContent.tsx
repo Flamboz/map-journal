@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { fetchEventById } from "../../../lib/api";
 import { ButtonVariant, buttonClassName } from "../../components/Button";
+import { ChevronLeftIcon, ChevronRightIcon } from "../../components/icons";
 import { isApiErrorCode, isUnauthorizedError } from "../../../lib/api/errors";
 import EventDetailsClient from "./EventDetailsClient";
 import EventDetailsMediaFallback from "./EventDetailsMediaFallback";
@@ -48,24 +49,29 @@ export default async function EventDetailsPageContent({
 
   const samePinNavigation = buildSamePinNavigation(event.id, event.samePinEventIds ?? [event.id]);
 
+  // One line on every screen: arrow buttons at the ends, the position in the middle.
   const pinNavigation = samePinNavigation && (
-    <div className="flex flex-wrap items-center gap-3">
+    <nav aria-label="Events at this pin" className="flex items-center justify-between gap-3">
       <Link
         href={`/events/${samePinNavigation.previousPinEventId}`}
-        className={buttonClassName({ variant: ButtonVariant.Secondary })}
+        aria-label="Previous event at this pin"
+        className={buttonClassName({ variant: ButtonVariant.Secondary, className: "shrink-0" })}
       >
-        Previous event at this pin
+        <ChevronLeftIcon className="h-4 w-4" />
+        <span className="hidden sm:inline">Previous</span>
       </Link>
-      <p className="text-sm text-slate-500">
+      <p className="text-center text-sm text-slate-500">
         Event {samePinNavigation.currentPinEventIndex + 1} of {samePinNavigation.totalEvents} at this pin
       </p>
       <Link
         href={`/events/${samePinNavigation.nextPinEventId}`}
-        className={buttonClassName({ variant: ButtonVariant.Secondary })}
+        aria-label="Next event at this pin"
+        className={buttonClassName({ variant: ButtonVariant.Secondary, className: "shrink-0" })}
       >
-        Next event at this pin
+        <span className="hidden sm:inline">Next</span>
+        <ChevronRightIcon className="h-4 w-4" />
       </Link>
-    </div>
+    </nav>
   );
 
   return (

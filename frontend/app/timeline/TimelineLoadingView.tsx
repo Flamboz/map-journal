@@ -15,7 +15,7 @@ export default function TimelineLoadingView() {
       </header>
 
       <section className="relative">
-        <div className="absolute bottom-0 left-3 top-0 w-px bg-gray-200/70 sm:left-8" />
+        <div className="absolute bottom-0 left-3 top-0 w-px bg-slate-200/70 sm:left-8" />
 
         <div className="space-y-8 pl-8 sm:pl-20">
           {Array.from({ length: 2 }, (_, yearIndex) => (

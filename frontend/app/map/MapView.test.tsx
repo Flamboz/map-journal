@@ -405,11 +405,13 @@ describe("MapView", () => {
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "City Walk" } });
     fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-03-04" } });
-    fireEvent.change(screen.getByLabelText("Quick upload"), {
+    fireEvent.click(screen.getByRole("button", { name: "Add attachment" }));
+    fireEvent.change(screen.getByLabelText("Choose photos or videos"), {
       target: {
         files: [file],
       },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 file" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Save Event" }));
 

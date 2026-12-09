@@ -9,6 +9,7 @@ import { registerAndSignIn } from "../auth-client";
 import { AuthForm } from "../AuthForm";
 import { registerSchema, type AuthFormValues } from "../auth-schema";
 import { getSafeCallbackUrl } from "../callback-url";
+import { TEXT_LINK_CLASS } from "../../components/Button";
 
 const schema = registerSchema;
 
@@ -62,7 +63,7 @@ function RegisterPageContent() {
             Already have an account?{" "}
             <Link
               href={`/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`}
-              className="font-semibold text-[color:var(--link)] transition hover:text-[color:var(--link-hover)]"
+              className={TEXT_LINK_CLASS}
             >
               Sign in
             </Link>

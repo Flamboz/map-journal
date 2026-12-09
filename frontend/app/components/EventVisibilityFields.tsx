@@ -6,7 +6,7 @@ import { lookupShareableUserEmail } from "../../lib/api";
 import type { EventFormState } from "../../lib/eventForm";
 import { useAuthSession } from "../../lib/useAuthSession";
 import { FieldError, getFieldErrorProps } from "./FieldError";
-import { Button, ButtonVariant } from "./Button";
+import { Button, ButtonVariant, TEXT_LINK_CLASS } from "./Button";
 import { LockIcon, UsersIcon } from "./icons";
 
 type EventVisibilityFieldsProps = {
@@ -144,7 +144,7 @@ export function EventVisibilityFields({ form, disabled = false }: EventVisibilit
           onClick={() => handleVisibilityChange(isShared ? "private" : "share_with")}
           disabled={disabled}
           aria-describedby="event-visibility-status"
-          className="shrink-0 rounded-[var(--radius-md)] px-2 py-1 text-sm font-medium text-[color:var(--accent-weak-text)] transition hover:bg-[color:var(--paper-muted)] disabled:opacity-60 pointer-coarse:min-h-11"
+          className={`${TEXT_LINK_CLASS} shrink-0 px-2`}
         >
           {isShared ? "Make private" : "Share"}
         </button>

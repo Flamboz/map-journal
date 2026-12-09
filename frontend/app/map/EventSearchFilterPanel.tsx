@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import type { EventSearchFilters, MapEvent } from "../../lib/api";
 import { formatEventDateRange } from "../../lib/dates";
 import { EventAccessBadge } from "../components/EventAccessBadge";
-import { Button, ButtonVariant } from "../components/Button";
+import { Button, ButtonVariant, TEXT_LINK_CLASS } from "../components/Button";
 import { ActiveFilterChips, getActiveFilters } from "./ActiveFilterChips";
 import { EventFilterFields } from "./EventFilterFields";
 import { type EventFilterValues, hasActiveSearchFilters, toFilterValues, toSearchFilters } from "./eventSearchFilters";
@@ -69,13 +69,13 @@ export function EventSearchFilterPanel({
   }
 
   return (
-    <section className="paper-card flex flex-1 flex-col p-4 lg:h-full lg:min-h-0">
+    <section className="paper-card flex flex-1 flex-col p-4 lg:h-full lg:min-h-0 max-lg:min-h-full max-lg:rounded-none max-lg:border-0 max-lg:shadow-none">
       <div className="flex items-center justify-between max-lg:pr-12">
         <h2 className="text-2xl text-slate-900">Search Events</h2>
         {(hasActiveSearchFilters(filters) || isFiltered) && (
           <button
             type="button"
-            className="text-sm font-semibold text-[color:var(--link)] transition hover:text-[color:var(--link-hover)] pointer-coarse:min-h-11"
+            className={TEXT_LINK_CLASS}
             onClick={clearAll}
           >
             Clear all
@@ -139,12 +139,12 @@ export function EventSearchFilterPanel({
       {searchError && <p className="mt-2 text-sm text-red-600">{searchError}</p>}
 
       <div className="mt-4 flex flex-1 flex-col border-t lg:min-h-0 border-[color:var(--border-soft)] pt-3">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-700" aria-live="polite">
+        <p className="text-sm font-semibold text-slate-800" aria-live="polite">
           {isFiltered ? `Matching events (${results.length})` : `All events (${results.length})`}
-          {isSearching && <span className="ml-2 normal-case tracking-normal text-slate-500">Searching...</span>}
+          {isSearching && <span className="ml-2 font-normal text-slate-500">Searching...</span>}
         </p>
         {results.length > 0 ? (
-          <ul className="mt-2 space-y-2 pr-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" aria-label="Event search results">
+          <ul className="mt-2 space-y-2 [scrollbar-width:thin] lg:min-h-0 lg:flex-1 lg:overflow-y-auto" aria-label="Event search results">
             {results.map((event) => (
               <li key={event.id}>
                 <button

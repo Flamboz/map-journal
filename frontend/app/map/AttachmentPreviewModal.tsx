@@ -64,7 +64,7 @@ export function AttachmentPreviewModal({ file, onClose }: AttachmentPreviewModal
           </svg>
         </button>
 
-        <div className="overflow-hidden rounded-xl bg-black">
+        <div className="overflow-hidden rounded-[var(--radius-lg)] bg-black">
           {isVideo ? (
             <video
               src={objectUrl}

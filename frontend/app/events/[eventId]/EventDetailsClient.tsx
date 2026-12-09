@@ -157,7 +157,12 @@ export default function EventDetailsClient({ initialEvent, pinNavigation, mediaP
                 Edit event
               </Button>
 
-              <Button variant={ButtonVariant.DangerQuiet} onClick={deletion.openConfirm} disabled={deletion.isDeleting}>
+              <Button
+                variant={ButtonVariant.DangerQuiet}
+                onClick={deletion.openConfirm}
+                disabled={deletion.isDeleting}
+                className="sm:-ml-4"
+              >
                 {deletion.isDeleting ? "Deleting..." : "Delete event"}
               </Button>
             </div>

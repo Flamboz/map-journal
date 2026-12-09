@@ -25,6 +25,13 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   [ButtonVariant.DangerQuiet]: "text-red-700 hover:bg-red-50",
 };
 
+/**
+ * An inline text action or link ("Change", "Add end date", "View full"). Use it
+ * on a <button> or <Link>; it is the only text-link look in the app.
+ */
+export const TEXT_LINK_CLASS =
+  "inline-flex items-center gap-1 rounded-[var(--radius-md)] text-sm font-semibold text-[color:var(--accent-weak-text)] transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-primary)]/40 disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11";
+
 type ButtonStyleOptions = {
   variant?: ButtonVariant;
   fullWidth?: boolean;

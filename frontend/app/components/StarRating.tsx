@@ -1,6 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, useRef } from "react";
+import { TEXT_LINK_CLASS } from "./Button";
 
 type StarRatingProps = {
   rating?: number | null;
@@ -92,7 +93,7 @@ export default function StarRating({
 
   return (
     <div className={className}>
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-2" onMouseLeave={handleStarRowMouseLeave}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1" onMouseLeave={handleStarRowMouseLeave}>
         <div role="radiogroup" aria-label={ariaLabel} className="flex items-center">
           {Array.from({ length: max }).map((_, index) => {
             const value = index + 1;
@@ -122,13 +123,13 @@ export default function StarRating({
           })}
         </div>
 
-        {safeRating > 0 && <span className="ml-1 text-sm text-slate-600">{safeRating}/{max}</span>}
+        {safeRating > 0 && <span className="text-sm text-slate-600">{safeRating}/{max}</span>}
 
         {allowClear && safeRating > 0 && (
           <button
             type="button"
             onClick={() => onRatingChange(null)}
-            className="ml-2 rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 pointer-coarse:min-h-11"
+            className={TEXT_LINK_CLASS}
           >
             {clearLabel}
           </button>

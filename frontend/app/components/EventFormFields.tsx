@@ -6,6 +6,7 @@ import { EVENT_DESCRIPTION_MAX_LENGTH, type EventFormState } from "../../lib/eve
 import { FieldError, getFieldErrorProps } from "./FieldError";
 import { CloseIcon, PlusIcon } from "./icons";
 import StarRating from "./StarRating";
+import { TEXT_LINK_CLASS } from "./Button";
 
 type EventFieldProps = {
   form: UseFormReturn<EventFormState>;
@@ -59,15 +60,17 @@ type ChipButtonProps = {
   isActive: boolean;
   onClick: () => void;
   children: ReactNode;
+  className?: string;
 };
 
-function ChipButton({ isActive, onClick, children }: ChipButtonProps) {
+/** A toggle chip: labels, visit company, date presets and the timeline filter. */
+export function ChipButton({ isActive, onClick, children, className = "" }: ChipButtonProps) {
   return (
     <button
       type="button"
       aria-pressed={isActive}
       onClick={onClick}
-      className={`rounded-full border px-3 py-1 text-sm font-medium transition pointer-coarse:min-h-11 ${
+      className={`${className} rounded-full border px-3 py-1 text-sm font-medium transition pointer-coarse:min-h-11 ${
         isActive
           ? "border-[color:var(--accent-weak)] bg-[color:var(--accent-weak-bg)] text-[color:var(--accent-weak-text)]"
           : "border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] text-slate-700 hover:bg-[color:var(--paper-muted)]"
@@ -182,7 +185,7 @@ export function EventDateRangeFields({ form }: EventFieldProps) {
         <button
           type="button"
           onClick={() => setIsEndDateRequested(true)}
-          className="mt-1 inline-flex items-center gap-1 rounded-[var(--radius-md)] text-sm font-medium text-[color:var(--accent-weak-text)] hover:underline pointer-coarse:min-h-11"
+          className={`${TEXT_LINK_CLASS} mt-1`}
         >
           <PlusIcon className="h-3.5 w-3.5" />
           Add end date

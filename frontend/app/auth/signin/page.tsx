@@ -9,6 +9,7 @@ import { signInWithCredentials } from "../auth-client";
 import { AuthForm } from "../AuthForm";
 import { signInSchema, type AuthFormValues } from "../auth-schema";
 import { getSafeCallbackUrl } from "../callback-url";
+import { TEXT_LINK_CLASS } from "../../components/Button";
 
 const schema = signInSchema;
 
@@ -62,7 +63,7 @@ function SignInPageContent() {
             Don&apos;t have an account yet?{" "}
             <Link
               href={`/auth/register?callbackUrl=${encodeURIComponent(callbackUrl)}`}
-              className="font-semibold text-[color:var(--link)] transition hover:text-[color:var(--link-hover)]"
+              className={TEXT_LINK_CLASS}
             >
               Register here
             </Link>

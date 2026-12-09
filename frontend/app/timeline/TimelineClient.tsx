@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { replaceSearchParams } from "../../lib/replaceSearchParams";
+import { ChipButton } from "../components/EventFormFields";
 
 type TimelineClientProps = {
   labels: string[];
@@ -64,26 +65,21 @@ export default function TimelineClient({ labels, stats, initialLabel = null, chi
       <header className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div>
           <h1 className="mb-1 text-2xl sm:text-3xl">Journey timeline</h1>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-slate-500">
             {formatCount(stats.count, "event")} across {formatCount(stats.years, "year")}
           </p>
         </div>
 
         <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-end sm:overflow-visible sm:px-0 sm:pb-0">
           {labels.map((label) => (
-            <button
+            <ChipButton
               key={label}
-              type="button"
+              isActive={filter === label}
               onClick={() => handleFilterChange(label)}
-              aria-pressed={filter === label}
-              className={`shrink-0 rounded-full border px-3 py-1 text-sm font-medium transition pointer-coarse:min-h-11 ${
-                filter === label
-                  ? "border-[color:var(--accent-weak)] bg-[color:var(--accent-weak-bg)] text-[color:var(--accent-weak-text)]"
-                  : "border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] text-slate-700 hover:bg-[color:var(--paper-muted)]"
-              }`}
+              className="shrink-0"
             >
               {label}
-            </button>
+            </ChipButton>
           ))}
         </div>
       </header>

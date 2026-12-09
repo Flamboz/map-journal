@@ -13,7 +13,7 @@ export function MapViewDesktopLayout({ mapCanvas, sidebar, draftPanel }: MapView
     <div className="flex h-full">
       {sidebar}
 
-      <div className="h-full flex-1 p-4 lg:p-5">
+      <div className="h-full flex-1 p-4">
         <div className="relative h-full overflow-hidden rounded-[var(--radius-lg)] border border-[color:var(--border-soft)] shadow-[var(--shadow-soft)]">
           {mapCanvas}
         </div>

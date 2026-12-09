@@ -79,7 +79,7 @@ export function EventDraftForm({
   const submit = form.handleSubmit(draft.saveDraftEvent);
 
   return (
-    <section className="paper-card relative flex flex-col p-4 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+    <section className="paper-card relative flex flex-col p-4 lg:h-full lg:min-h-0 lg:overflow-y-auto max-lg:min-h-full max-lg:rounded-none max-lg:border-0 max-lg:shadow-none">
       <h2 className="text-2xl text-slate-900 max-lg:pr-12">New Event</h2>
       <DraftPlaceField draft={draft} onPlaceSelect={onPlaceSelect} />
 
@@ -131,7 +131,7 @@ export function EventDraftForm({
       )}
 
       {draftPosition && isConfirmingDiscard && (
-        <div className="sticky -bottom-4 -mx-4 -mb-4 mt-4 rounded-b-[var(--radius-lg)] border-t border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-3">
+        <div className="sticky -bottom-4 -mx-4 -mb-4 mt-4 rounded-b-[var(--radius-lg)] max-lg:bottom-0 max-lg:rounded-none border-t border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-3">
           <DiscardChangesPrompt
             message="Discard this draft?"
             onKeepEditing={() => setDiscardPromptPosition(null)}
@@ -141,7 +141,7 @@ export function EventDraftForm({
       )}
 
       {draftPosition && !isConfirmingDiscard && (
-        <div className="sticky -bottom-4 -mx-4 -mb-4 mt-4 flex justify-end gap-2 rounded-b-[var(--radius-lg)] border-t border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-3">
+        <div className="sticky -bottom-4 -mx-4 -mb-4 mt-4 flex justify-end gap-2 rounded-b-[var(--radius-lg)] max-lg:bottom-0 max-lg:rounded-none border-t border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-4 py-3">
           <Button variant={ButtonVariant.Secondary} onClick={handleCancel} disabled={isSaving}>
             {hasCreatedEvent ? "Close" : "Cancel"}
           </Button>

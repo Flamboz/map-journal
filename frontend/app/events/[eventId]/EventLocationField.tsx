@@ -2,6 +2,7 @@
 
 import type { PlaceSearchResult } from "../../../lib/api";
 import { PlaceSearchForm } from "../../components/PlaceSearchForm";
+import { TEXT_LINK_CLASS } from "../../components/Button";
 
 type EventLocationFieldProps = {
   currentLocation: string;
@@ -33,7 +34,7 @@ export default function EventLocationField({
             type="button"
             onClick={onUndo}
             disabled={disabled}
-            className="font-semibold text-[color:var(--link)] hover:text-[color:var(--link-hover)] pointer-coarse:min-h-11"
+            className={TEXT_LINK_CLASS}
           >
             Keep current location
           </button>

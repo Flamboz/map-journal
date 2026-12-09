@@ -25,16 +25,16 @@ export default function TimelineList({ years }: TimelineListProps) {
       </p>
 
       <section className="relative" hidden={!hasEvents}>
-        <div className="absolute bottom-0 left-3 top-0 w-px bg-gray-300/60 sm:left-8" />
+        <div className="absolute bottom-0 left-3 top-0 w-px bg-slate-300/60 sm:left-8" />
 
         <div className="space-y-8 pl-8 sm:pl-20">
           {years.map((yearGroup) => (
             <div key={yearGroup.year || "unknown-year"} data-timeline-year>
-              <h3 className="mb-4 text-sm font-medium text-gray-500">{yearGroup.year}</h3>
+              <h3 className="mb-4 text-sm font-medium text-slate-500">{yearGroup.year}</h3>
 
               {yearGroup.months.map((monthGroup) => (
                 <div key={`${yearGroup.year}-${monthGroup.month || "unknown-month"}`} className="mb-6" data-timeline-month>
-                  <div className="mb-4 text-sm text-gray-400">{monthGroup.month}</div>
+                  <div className="mb-4 text-sm text-slate-400">{monthGroup.month}</div>
 
                   <div className="space-y-4">
                     {monthGroup.days.map((dayGroup) => {

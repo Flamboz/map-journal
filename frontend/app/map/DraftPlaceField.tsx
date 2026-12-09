@@ -6,6 +6,7 @@ import { MapPinIcon } from "../components/icons";
 import { PlaceSearchForm } from "../components/PlaceSearchForm";
 import type { Coordinates } from "./mapViewTypes";
 import type { DraftPinState } from "./useDraftPinState";
+import { TEXT_LINK_CLASS } from "../components/Button";
 
 type DraftPlaceFieldProps = {
   draft: DraftPinState;
@@ -45,7 +46,7 @@ export function DraftPlaceField({ draft, onPlaceSelect }: DraftPlaceFieldProps) 
   }
 
   return (
-    <div className="mt-2">
+    <div className="mt-3">
       <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] py-1.5 pl-3 pr-1">
         <MapPinIcon className="mt-1 h-4 w-4 shrink-0 text-[color:var(--accent-primary)]" />
         <p className="line-clamp-2 min-w-0 flex-1 py-0.5 text-sm text-slate-700" title={draft.draftAddress ?? undefined}>
@@ -57,7 +58,7 @@ export function DraftPlaceField({ draft, onPlaceSelect }: DraftPlaceFieldProps) 
           aria-expanded={isChangingPlace}
           aria-controls={isChangingPlace ? "event-panel-place-search-area" : undefined}
           aria-label={isChangingPlace ? "Cancel place change" : "Change place"}
-          className="shrink-0 rounded-[var(--radius-md)] px-2 py-0.5 text-sm font-medium text-[color:var(--accent-weak-text)] transition hover:bg-[color:var(--paper-surface)] pointer-coarse:min-h-11"
+          className={`${TEXT_LINK_CLASS} shrink-0 px-2`}
         >
           {isChangingPlace ? "Cancel" : "Change"}
         </button>

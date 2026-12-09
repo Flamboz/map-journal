@@ -15,7 +15,6 @@ type AttachmentGridProps = {
 export function AttachmentGrid({ files, onChange }: AttachmentGridProps) {
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [quickInputKey, setQuickInputKey] = useState(0);
   const [rejectionMessage, setRejectionMessage] = useState<string | null>(null);
 
   const objectUrls = useObjectUrls(files);
@@ -28,11 +27,6 @@ export function AttachmentGrid({ files, onChange }: AttachmentGridProps) {
     }
   }
 
-  function handleQuickUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    if (!e.target.files || e.target.files.length === 0) return;
-    addFiles(Array.from(e.target.files));
-    setQuickInputKey((k) => k + 1);
-  }
 
   function handleRemove(index: number) {
     onChange(files.filter((_, i) => i !== index));
@@ -40,15 +34,6 @@ export function AttachmentGrid({ files, onChange }: AttachmentGridProps) {
 
   return (
     <>
-      <input
-        key={quickInputKey}
-        id="attachment-quick-input"
-        type="file"
-        multiple
-        accept="image/*,video/*"
-        className="sr-only"
-        onChange={handleQuickUpload}
-      />
 
       <div className="grid grid-cols-3 gap-2">
         {files.map((file, index) => {
@@ -118,12 +103,6 @@ export function AttachmentGrid({ files, onChange }: AttachmentGridProps) {
         </button>
       </div>
 
-      <label
-        htmlFor="attachment-quick-input"
-        className="mt-1 cursor-pointer text-xs text-[color:var(--accent-primary)] underline underline-offset-2 hover:text-[color:var(--accent-primary-strong)]"
-      >
-        Quick upload
-      </label>
 
       {rejectionMessage && (
         <p role="alert" className="mt-2 text-sm text-red-600">

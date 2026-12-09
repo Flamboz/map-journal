@@ -17,5 +17,5 @@ export default function EmptyValue({
     return <span className={className}>{value}</span>;
   }
 
-  return <span className={placeholderClassName ?? "text-gray-500"}>{placeholder}</span>;
+  return <span className={placeholderClassName ?? "text-slate-500"}>{placeholder}</span>;
 }

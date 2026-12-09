@@ -39,7 +39,7 @@ export function AuthForm({
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
-          className={`w-full rounded-[var(--radius-md)] border bg-[color:var(--paper-surface)] px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[color:var(--focus-border)] focus:ring-2 focus:ring-[color:var(--focus-ring)]/70 ${
+          className={`w-full rounded-[var(--radius-md)] border bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[color:var(--focus-border)] focus:ring-2 focus:ring-[color:var(--focus-ring)]/70 ${
             emailError ? "border-red-600" : "border-[color:var(--border-soft)]"
           }`}
           {...register("email")}
@@ -59,7 +59,7 @@ export function AuthForm({
           type="password"
           autoComplete={submitLabel === "Register" ? "new-password" : "current-password"}
           placeholder="At least 8 characters"
-          className={`w-full rounded-[var(--radius-md)] border bg-[color:var(--paper-surface)] px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[color:var(--focus-border)] focus:ring-2 focus:ring-[color:var(--focus-ring)]/70 ${
+          className={`w-full rounded-[var(--radius-md)] border bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[color:var(--focus-border)] focus:ring-2 focus:ring-[color:var(--focus-ring)]/70 ${
             passwordError ? "border-red-600" : "border-[color:var(--border-soft)]"
           }`}
           {...register("password")}

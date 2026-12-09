@@ -44,12 +44,18 @@ export default function AttachmentViewerModal({
         className="absolute inset-0 bg-black/70"
       />
 
-      <div className="relative z-[1301] max-h-full w-full max-w-5xl overflow-y-auto rounded-xl bg-white p-3 shadow-lg sm:p-4">
-        <IconButton aria-label="Close attachment viewer" onClick={onClose} className="absolute right-3 top-3 z-30">
+      <div className="relative z-[1301] max-h-full w-full max-w-5xl overflow-y-auto rounded-[var(--radius-lg)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] p-3 shadow-lg sm:p-4">
+        {/* Inside the photo, in the same style as the viewer's arrows, rather than straddling its corner. */}
+        <IconButton
+          aria-label="Close attachment viewer"
+          variant={IconButtonVariant.Overlay}
+          onClick={onClose}
+          className="absolute right-6 top-6 z-30 sm:right-7 sm:top-7"
+        >
           <CloseIcon />
         </IconButton>
 
-        <div className="relative h-[60dvh] overflow-hidden rounded-lg bg-black sm:h-[70dvh]">
+        <div className="relative h-[60dvh] overflow-hidden rounded-[var(--radius-md)] bg-black sm:h-[70dvh]">
           {isVideoMedia(photo) ? (
             <video
               key={photo.id}
@@ -89,7 +95,7 @@ export default function AttachmentViewerModal({
           )}
         </div>
 
-        <p className="mt-3 text-sm text-gray-600">
+        <p className="mt-3 text-sm text-slate-600">
           Attachment {photoIndex + 1} of {photoCount}
         </p>
       </div>

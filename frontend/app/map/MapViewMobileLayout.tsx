@@ -21,7 +21,8 @@ type MapViewMobileLayoutProps = {
   onDiscardDraft: () => void;
 };
 
-const DRAWER_CLOSE_BUTTON_CLASS = "pointer-events-auto absolute right-5 top-5 z-[1210]";
+// Lined up with the sheet title, which starts at the card padding.
+const DRAWER_CLOSE_BUTTON_CLASS = "pointer-events-auto absolute right-3 top-3 z-[1210]";
 
 export function MapViewMobileLayout({
   mapCanvas,
@@ -133,7 +134,7 @@ export function MapViewMobileLayout({
         >
           <ChevronRightIcon className="h-5 w-5" />
         </IconButton>
-        <div className="pointer-events-auto h-full overflow-y-auto overscroll-contain rounded-l-[var(--radius-lg)] border-l border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] p-4">
+        <div className="pointer-events-auto h-full overflow-y-auto overscroll-contain rounded-l-[var(--radius-lg)] border-l border-[color:var(--border-soft)] bg-[color:var(--paper-surface)]">
           {draftPanel}
         </div>
       </div>

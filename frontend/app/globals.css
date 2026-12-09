@@ -40,8 +40,6 @@
 
   --background-2: #f4ede1;
 
-  --link: #325a8a;
-  --link-hover: #24446b;
   --heading-accent: #9b6b57;
 
   --star: #e9a52f;
@@ -125,11 +123,14 @@ body {
   }
 }
 
-.paper-card {
-  background: var(--paper-surface);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
+/* In the components layer so a utility class can still adjust one card, e.g. drop its frame inside a phone sheet. */
+@layer components {
+  .paper-card {
+    background: var(--paper-surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+  }
 }
 
 /* Viewport helpers: the dvh fallback keeps mobile browser chrome from clipping content. */

@@ -116,7 +116,7 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
     >
       <button type="button" aria-label="Close" className="absolute inset-0 bg-black/50" onClick={onClose} />
 
-      <div className="relative z-[1401] flex max-h-full w-full max-w-lg flex-col rounded-xl bg-white shadow-xl">
+      <div className="relative z-[1401] flex max-h-full w-full max-w-lg flex-col rounded-[var(--radius-lg)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] shadow-xl">
         <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--border-soft)] px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">Add attachments</h2>
           <IconButton aria-label="Close" variant={IconButtonVariant.Plain} onClick={onClose}>
@@ -128,6 +128,7 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
           <input
             key={inputKey}
             id="attachment-file-input"
+            aria-label="Choose photos or videos"
             type="file"
             multiple
             accept="image/*,video/*"
@@ -141,12 +142,13 @@ export function AttachmentUploadModal({ onAdd, onClose }: AttachmentUploadModalP
             onDrop={handleDrop}
             className={`flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-[var(--radius-md)] border-2 border-dashed py-10 transition-colors ${
               isDragOver
-                ? "border-[color:var(--accent-primary)] bg-orange-50"
-                : "border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] hover:border-[color:var(--accent-primary)] hover:bg-orange-50"
+                ? "border-[color:var(--accent-primary)] bg-[color:var(--accent-weak-bg)]"
+                : "border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] hover:border-[color:var(--accent-primary)] hover:bg-[color:var(--accent-weak-bg)]"
             }`}
           >
-            <p className="text-sm font-medium text-slate-700">Drop files here or click to browse</p>
-            <p className="-mt-1 text-xs text-slate-500">Ctrl+V to paste from clipboard</p>
+            <p className="text-sm font-medium text-slate-700 pointer-coarse:hidden">Drop files here or click to browse</p>
+            <p className="-mt-1 text-xs text-slate-500 pointer-coarse:hidden">Ctrl+V to paste from clipboard</p>
+            <p className="hidden text-sm font-medium text-slate-700 pointer-coarse:block">Tap to choose photos or videos</p>
           </label>
 
           {rejectionMessage && (

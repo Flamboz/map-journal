@@ -4,6 +4,7 @@ import type { MapEvent } from "../../lib/api";
 import { formatEventDateRange } from "../../lib/dates";
 import { EventCardPhoto } from "./EventCardPhoto";
 import StarRating from "./StarRating";
+import { TEXT_LINK_CLASS } from "./Button";
 
 type EventSummaryCardProps = {
   event: MapEvent;
@@ -40,13 +41,13 @@ export function EventSummaryCard({ event, className = "", footer }: EventSummary
           <div className="min-w-0 flex-1">
             <div className="flex items-start gap-3 @min-[460px]:gap-4">
               <div className="min-w-0 flex-1">
-                <h4 className="break-words text-base font-medium text-gray-900 @min-[460px]:text-lg">{event.name}</h4>
-                <div className="mt-1 text-xs text-gray-500 @min-[460px]:text-sm">{buildMetaText(event)}</div>
+                <h4 className="break-words text-base font-medium text-slate-900 @min-[460px]:text-lg">{event.name}</h4>
+                <div className="mt-1 text-xs text-slate-500 @min-[460px]:text-sm">{buildMetaText(event)}</div>
               </div>
 
               {hasRating && (
                 <div className="flex shrink-0 flex-col items-end">
-                  <span className="inline-flex items-center gap-1 text-sm font-medium text-gray-700 @min-[460px]:hidden">
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-slate-700 @min-[460px]:hidden">
                     <span className="text-[color:var(--star)]">★</span>
                     {event.rating}/10
                   </span>
@@ -55,14 +56,14 @@ export function EventSummaryCard({ event, className = "", footer }: EventSummary
                     <div className="text-sm">
                       <StarRating rating={event.rating} className="inline-block" />
                     </div>
-                    <div className="mt-2 text-right text-sm text-gray-500">{event.rating}/10</div>
+                    <div className="mt-2 text-right text-sm text-slate-500">{event.rating}/10</div>
                   </div>
                 </div>
               )}
             </div>
 
             {event.description && (
-              <p className="mt-2 line-clamp-4 text-sm text-gray-700 @min-[460px]:mt-3 @min-[460px]:line-clamp-none">
+              <p className="mt-2 line-clamp-4 text-sm text-slate-700 @min-[460px]:mt-3 @min-[460px]:line-clamp-none">
                 {event.description}
               </p>
             )}
@@ -79,7 +80,7 @@ export function EventSummaryCard({ event, className = "", footer }: EventSummary
 
               <Link
                 href={`/events/${encodeURIComponent(event.id)}`}
-                className="ml-auto inline-flex items-center whitespace-nowrap text-sm text-[color:var(--accent-primary-strong)] pointer-coarse:min-h-11"
+                className={`${TEXT_LINK_CLASS} ml-auto whitespace-nowrap`}
               >
                 View full →
               </Link>

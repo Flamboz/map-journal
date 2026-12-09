@@ -47,9 +47,9 @@ export default function DeleteEventConfirmationModal({
         className="absolute inset-0 bg-black/70"
       />
 
-      <div className="relative z-[1301] w-full max-w-md rounded-xl bg-white p-5 shadow-lg">
-        <h2 className="text-lg font-semibold text-gray-900">Delete event?</h2>
-        <p className="mt-2 text-sm text-gray-600">This will permanently delete the event and all associated attachments.</p>
+      <div className="relative z-[1301] w-full max-w-md rounded-[var(--radius-lg)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] p-5 shadow-lg">
+        <h2 className="text-lg font-semibold text-slate-900">Delete event?</h2>
+        <p className="mt-2 text-sm text-slate-600">This will permanently delete the event and all associated attachments.</p>
 
         <div className="mt-4 flex justify-end gap-2">
           <Button variant={ButtonVariant.Secondary} onClick={handleCancel} disabled={isDeletingEvent}>

@@ -174,7 +174,7 @@ export function MapCanvas({
       {locationError && (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-8 right-16 z-[1000] max-w-[calc(100%-5rem)] rounded bg-black/75 px-3 py-1.5 text-sm text-white pointer-coarse:right-[4.5rem]"
+          className="pointer-events-none absolute bottom-8 right-16 z-[1000] max-w-[calc(100%-5rem)] rounded-[var(--radius-md)] bg-black/75 px-3 py-1.5 text-sm text-white pointer-coarse:right-[4.5rem]"
         >
           {locationError}
         </div>
@@ -183,7 +183,7 @@ export function MapCanvas({
       {eventsError && (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-16 z-[1000] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded bg-black/75 px-4 py-2 text-center text-sm text-white"
+          className="pointer-events-none absolute left-1/2 top-16 z-[1000] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-[var(--radius-md)] bg-black/75 px-4 py-2 text-center text-sm text-white"
         >
           Unable to load events.
         </div>
@@ -192,7 +192,7 @@ export function MapCanvas({
       {globalError && (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-28 z-[1000] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded bg-black/75 px-4 py-2 text-center text-sm text-white"
+          className="pointer-events-none absolute left-1/2 top-28 z-[1000] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-[var(--radius-md)] bg-black/75 px-4 py-2 text-center text-sm text-white"
         >
           {globalError}
         </div>
