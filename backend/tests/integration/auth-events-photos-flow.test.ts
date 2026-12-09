@@ -19,7 +19,6 @@ describe("integration: auth + events flow", () => {
       payload: { email: "integration@example.com", password: "supersecure" },
     });
     const registerBody = registerResponse.json() as { user: { id: number }; accessToken: string };
-    const userId = registerBody.user.id;
     const authHeaders = { authorization: `Bearer ${registerBody.accessToken}` };
 
     const createResponse = await context.app.inject({

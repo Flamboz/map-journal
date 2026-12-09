@@ -1,5 +1,3 @@
-import React from "react";
-
 type EmptyValueProps = {
   value?: string | null;
   placeholder?: string;

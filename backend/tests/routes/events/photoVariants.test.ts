@@ -3,20 +3,9 @@ import path from "path";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestAppContext, TestAppContext } from "../../utils/testApp";
-import { createEvent } from "../../utils/factories";
+import { buildMultipart, createEvent, registerUser } from "../../utils/factories";
 
 type UploadedPhoto = { id: string; path: string; url: string; displayUrl: string; thumbUrl: string };
-
-async function registerUser(context: TestAppContext, email: string) {
-  const response = await context.app.inject({
-    method: "POST",
-    url: "/auth/register",
-    payload: { email, password: "supersecure" },
-  });
-
-  const body = response.json() as { user: { id: number }; accessToken: string };
-  return { userId: body.user.id, authHeaders: { authorization: `Bearer ${body.accessToken}` } };
-}
 
 /** A landscape JPEG stored sideways with a "rotate 90°" orientation tag and GPS metadata, as phones save them. */
 async function makeSidewaysPhoneJpeg(): Promise<Buffer> {
@@ -43,15 +32,12 @@ describe("resized photo copies", () => {
   });
 
   async function upload(eventId: string, authHeaders: Record<string, string>, files: File[]) {
-    const formData = new FormData();
-    for (const file of files) formData.append("photos", file);
-    const request = new Request("http://localhost/upload", { method: "POST", body: formData });
-
+    const multipart = await buildMultipart(files);
     const response = await context.app.inject({
       method: "POST",
       url: `/events/${eventId}/photos`,
-      headers: { ...authHeaders, "content-type": request.headers.get("content-type") ?? "multipart/form-data" },
-      payload: Buffer.from(await request.arrayBuffer()),
+      headers: { ...authHeaders, "content-type": multipart.contentType },
+      payload: multipart.payload,
     });
     expect(response.statusCode).toBe(201);
     return (response.json() as { photos: UploadedPhoto[] }).photos;

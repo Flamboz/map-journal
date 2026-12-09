@@ -12,4 +12,4 @@
 - Forms validate with Zod (`lib/eventForm.ts`) before sending. The backend stays the authority; the form mirrors its limits so users get feedback early.
 - Every API response is parsed with a Zod schema in `lib/api/schemas.ts`; a response of the wrong shape fails in the API layer.
 - API failures throw `ApiClientError` with a caller-facing `code`. Use `getApiErrorMessage(error, fallback)` to show the backend's message for a rejected request (4xx) and a generic fallback otherwise.
-- There is no React error boundary (`error.tsx`) or external error logging yet.
+- `app/error.tsx` catches errors a page throws and offers "Try again" and "Back to map". There is no external error logging yet.

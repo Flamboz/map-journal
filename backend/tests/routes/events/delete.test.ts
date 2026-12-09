@@ -1,20 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestAppContext, TestAppContext } from "../../utils/testApp";
-import { createEvent } from "../../utils/factories";
-
-async function registerUser(context: TestAppContext, email: string) {
-  const response = await context.app.inject({
-    method: "POST",
-    url: "/auth/register",
-    payload: { email, password: "supersecure" },
-  });
-
-  const body = response.json() as { user: { id: number }; accessToken: string };
-  return {
-    userId: body.user.id,
-    authHeaders: { authorization: `Bearer ${body.accessToken}` },
-  };
-}
+import { createEvent, registerUser } from "../../utils/factories";
 
 describe("delete event route", () => {
   let context: TestAppContext;

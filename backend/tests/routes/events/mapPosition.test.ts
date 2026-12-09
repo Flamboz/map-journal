@@ -1,20 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestAppContext, TestAppContext } from "../../utils/testApp";
-import { createEvent } from "../../utils/factories";
-
-async function registerUser(context: TestAppContext, email: string) {
-  const response = await context.app.inject({
-    method: "POST",
-    url: "/auth/register",
-    payload: { email, password: "supersecure" },
-  });
-
-  const body = response.json() as { user: { id: number }; accessToken: string };
-  return {
-    userId: body.user.id,
-    authHeaders: { authorization: `Bearer ${body.accessToken}` },
-  };
-}
+import { createEvent, registerUser } from "../../utils/factories";
 
 describe("map position route", () => {
   let context: TestAppContext;
@@ -44,7 +30,7 @@ describe("map position route", () => {
   });
 
   it("stores map position on create, update and delete via routes", async () => {
-    const { userId, authHeaders } = await registerUser(context, "event-map-updates@example.com");
+    const { authHeaders } = await registerUser(context, "event-map-updates@example.com");
 
     // create event via API (should store map position)
     const createRes = await context.app.inject({

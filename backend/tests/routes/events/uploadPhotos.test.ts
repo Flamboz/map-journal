@@ -2,34 +2,7 @@ import fs from "fs";
 import path from "path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestAppContext, TestAppContext } from "../../utils/testApp";
-import { createEvent } from "../../utils/factories";
-
-async function registerUser(context: TestAppContext, email: string) {
-  const response = await context.app.inject({
-    method: "POST",
-    url: "/auth/register",
-    payload: { email, password: "supersecure" },
-  });
-
-  const body = response.json() as { user: { id: number }; accessToken: string };
-  return {
-    userId: body.user.id,
-    authHeaders: { authorization: `Bearer ${body.accessToken}` },
-  };
-}
-
-async function buildMultipart(files: File[]) {
-  const formData = new FormData();
-  for (const file of files) {
-    formData.append("photos", file);
-  }
-
-  const request = new Request("http://localhost/upload", { method: "POST", body: formData });
-  return {
-    contentType: request.headers.get("content-type") ?? "multipart/form-data",
-    payload: Buffer.from(await request.arrayBuffer()),
-  };
-}
+import { buildMultipart, createEvent, registerUser } from "../../utils/factories";
 
 describe("upload photos route", () => {
   let context: TestAppContext;
