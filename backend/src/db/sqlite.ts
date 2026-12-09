@@ -34,6 +34,7 @@ async function init() {
   `);
 
   await ensureEventsAndPhotosSchema();
+  await migrateData();
 
   await run(`
     CREATE TABLE IF NOT EXISTS map_positions (
@@ -159,6 +160,19 @@ async function ensureEventSharesSchema() {
   await run(`DROP TABLE ${temporaryTableName}`);
 }
 
+/**
+ * One-off data changes, numbered with SQLite's user_version so each runs once per database file.
+ * 1: places were stored as areas ("Podil"); clearing them lets the startup backfill store streets.
+ */
+async function migrateData() {
+  const version = (await get<{ user_version: number }>("PRAGMA user_version"))?.user_version ?? 0;
+
+  if (version < 1) {
+    await run("UPDATE events SET place = NULL");
+    await run("PRAGMA user_version = 1");
+  }
+}
+
 async function ensureEventsAndPhotosSchema() {
   const hasEventsTable = await tableExists("events");
   if (!hasEventsTable) {
@@ -172,7 +186,7 @@ async function ensureEventsAndPhotosSchema() {
     await ensureColumn("events", "labels TEXT DEFAULT '[]'");
     await ensureColumn("events", "visit_company TEXT DEFAULT ''");
     await ensureColumn("events", "city TEXT DEFAULT ''");
-    // Neighbourhood or street within the city; NULL until looked up, '' when the geocoder had none.
+    // Street and building number within the city; NULL until looked up, '' when the geocoder had none.
     await ensureColumn("events", "place TEXT");
 
     const hasEventPhotosTable = await tableExists("event_photos");

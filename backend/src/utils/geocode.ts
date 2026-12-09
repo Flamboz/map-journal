@@ -161,16 +161,21 @@ function extractCity(address: ReverseGeocodeAddress | null, displayName: string 
   return displayName?.split(",").map((part) => part.trim()).find(Boolean) ?? "";
 }
 
-// Empty when only the city is known, so "Podil, Kyiv" never becomes "Kyiv, Kyiv".
+/**
+ * Street and building number ("Olenivska Street, 9"), as the new-event panel shows addresses. Off the
+ * street grid (a park, a mountain) it falls back to the area. Empty rather than a repeat of the city.
+ */
 function extractPlace(address: ReverseGeocodeAddress | null, city: string): string {
-  const candidates = [
-    address?.suburb,
-    address?.neighbourhood,
-    address?.quarter,
-    address?.city_district,
-    address?.road ?? address?.pedestrian ?? address?.footway,
-  ];
-  return candidates.map((part) => part?.trim() ?? "").find((part) => part && part !== city) ?? "";
+  const street = (address?.road ?? address?.pedestrian ?? address?.footway)?.trim();
+  if (street) {
+    const buildingNumber = address?.house_number?.trim();
+    return buildingNumber ? `${street}, ${buildingNumber}` : street;
+  }
+
+  const area = [address?.suburb, address?.neighbourhood, address?.quarter, address?.city_district]
+    .map((part) => part?.trim() ?? "")
+    .find(Boolean);
+  return area && area !== city ? area : "";
 }
 
 async function reverseGeocode(lat: number, lng: number): Promise<ReverseGeocodeResult> {

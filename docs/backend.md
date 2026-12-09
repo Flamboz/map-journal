@@ -10,6 +10,11 @@
 - Validate inputs server-side; see [error-validation.md](error-validation.md).
 - The database lives in the server's memory and is written back to `SQLITE_PATH` on every change, so nothing else may write that file while the server runs: a second process's writes would be overwritten. Work over existing rows runs inside the server instead.
 
+## Places
+
+- Events store `city` and `place` (street and building number, e.g. "Olenivska Street, 9"; the area when there is no street) from reverse geocoding at create and move (`src/utils/geocode.ts`). `place` is NULL until looked up; the server looks those up in the background on startup (`src/services/eventPlaceBackfill.ts`), about one per second.
+- One-off data changes go in `migrateData()` in `src/db/sqlite.ts`, numbered with SQLite's `user_version`.
+
 ## Photos
 
 - Each uploaded photo is stored as sent, plus two resized WebP copies beside it (`src/services/photoVariants.ts`): a display copy (2048px longest side) for carousels and viewers, and a thumbnail (720px) for lists. The copies are turned upright and carry no metadata, so a phone's GPS position stays in the original only.

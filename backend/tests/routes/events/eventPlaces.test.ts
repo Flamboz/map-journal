@@ -31,19 +31,22 @@ describe("event places", () => {
     return response.json().event as { id: string; city: string; place: string };
   }
 
-  it("stores the neighbourhood next to the city when an event is created", async () => {
+  it("stores the street and building number next to the city when an event is created", async () => {
     const { authHeaders } = await registerUser(context, "places@example.com");
-    stubGeocoder({ suburb: "Podil", road: "Kostiantynivska Street", city: "Kyiv", country: "Ukraine" });
+    stubGeocoder({ road: "Olenivska Street", house_number: "9", suburb: "Podil", city: "Kyiv", country: "Ukraine" });
 
     const event = await createThroughApi(authHeaders, "Brunch");
 
-    expect(event).toMatchObject({ city: "Kyiv", place: "Podil" });
+    expect(event).toMatchObject({ city: "Kyiv", place: "Olenivska Street, 9" });
   });
 
-  it("falls back to the street, and never repeats the city as the place", async () => {
+  it("uses the street alone, then the area off the street grid, and never repeats the city", async () => {
     const { authHeaders } = await registerUser(context, "places-street@example.com");
     stubGeocoder({ road: "Olenivska Street", city: "Kyiv" });
     expect(await createThroughApi(authHeaders, "Street")).toMatchObject({ place: "Olenivska Street" });
+
+    stubGeocoder({ suburb: "Podil", city: "Kyiv" });
+    expect(await createThroughApi(authHeaders, "Park")).toMatchObject({ place: "Podil" });
 
     stubGeocoder({ suburb: "Kyiv", city: "Kyiv" });
     expect(await createThroughApi(authHeaders, "City only")).toMatchObject({ city: "Kyiv", place: "" });
@@ -88,5 +91,21 @@ describe("event places", () => {
     const info = vi.spyOn(log, "info");
     await backfillEventPlaces(log);
     expect(info).not.toHaveBeenCalled();
+  });
+
+  it("clears places stored as areas once, so they are looked up again as streets", async () => {
+    const { userId } = await registerUser(context, "places-migration@example.com");
+    const eventId = await createEvent(context.run, { userId, title: "Area era" });
+    await context.run("UPDATE events SET place = 'Podil'", []);
+    await context.run("PRAGMA user_version = 0", []);
+    const { init } = await import("../../../src/db/sqlite");
+    const readPlace = async () => (await context.get<{ place: string | null }>("SELECT place FROM events WHERE id = ?", [eventId]))?.place;
+
+    await init();
+    expect(await readPlace()).toBeNull();
+
+    await context.run("UPDATE events SET place = 'Olenivska Street, 9'", []);
+    await init();
+    expect(await readPlace()).toBe("Olenivska Street, 9");
   });
 });
