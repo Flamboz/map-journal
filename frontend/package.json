@@ -11,6 +11,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/playfair-display": "^5.3.1",
     "@hookform/resolvers": "^5.2.2",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
