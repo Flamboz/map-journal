@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { FadeInImage } from "./FadeInImage";
 import { getVideoPosterSrc } from "../../lib/media";
 
 type MediaThumbnailProps = {
@@ -25,7 +25,7 @@ export function MediaThumbnail({
   playBadgeClassName = "h-8 w-8",
 }: MediaThumbnailProps) {
   if (!isVideo) {
-    return <Image src={src} alt={alt} fill unoptimized loader={({ src: source }) => source} className={objectClassName} />;
+    return <FadeInImage src={src} alt={alt} className={objectClassName} />;
   }
 
   return (

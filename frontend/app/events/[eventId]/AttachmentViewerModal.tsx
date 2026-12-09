@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import type { MapEventPhoto } from "../../../lib/api";
 import { getVideoPosterSrc, isVideoMedia } from "../../../lib/media";
+import { FadeInImage } from "../../components/FadeInImage";
 import { useDialogFocus } from "../../components/useDialogFocus";
 
 type AttachmentViewerModalProps = {
@@ -63,12 +63,9 @@ export default function AttachmentViewerModal({
               preload="metadata"
             />
           ) : (
-            <Image
+            <FadeInImage
               src={photo.url}
               alt={`${eventName} attachment ${photoIndex + 1}`}
-              fill
-              unoptimized
-              loader={({ src }) => src}
               className="h-full w-full object-contain"
             />
           )}

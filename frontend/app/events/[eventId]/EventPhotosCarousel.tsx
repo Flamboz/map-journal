@@ -1,9 +1,9 @@
 "use client";
 
 import { type ChangeEvent, useEffect, useState } from "react";
-import Image from "next/image";
 import type { MapEventPhoto } from "../../../lib/api";
-import { getVideoPosterSrc, isVideoMedia } from "../../../lib/media";
+import { getNeighbourPhotoUrls, getVideoPosterSrc, isVideoMedia } from "../../../lib/media";
+import { FadeInImage, usePreloadImages } from "../../components/FadeInImage";
 import AttachmentViewerModal from "./AttachmentViewerModal";
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, TrashIcon } from "../../components/icons";
 
@@ -27,6 +27,8 @@ export default function EventPhotosCarousel({
   const [photoIndex, setPhotoIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const safePhotoIndex = photos.length > 0 ? Math.min(photoIndex, photos.length - 1) : 0;
+  // The full-screen viewer shows the same photo, so loading ahead here serves it too.
+  usePreloadImages(getNeighbourPhotoUrls(photos, safePhotoIndex));
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -128,12 +130,9 @@ export default function EventPhotosCarousel({
             preload="metadata"
           />
         ) : (
-          <Image
+          <FadeInImage
             src={currentPhoto.url}
             alt={`${eventName} attachment ${safePhotoIndex + 1}`}
-            fill
-            unoptimized
-            loader={({ src }) => src}
             className="object-contain"
           />
         )}

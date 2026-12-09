@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import type { MapEventPhoto } from "../../lib/api";
-import { getVideoPosterSrc, isVideoMedia } from "../../lib/media";
+import { getNeighbourPhotoUrls, getVideoPosterSrc, isVideoMedia } from "../../lib/media";
+import { FadeInImage, usePreloadImages } from "../components/FadeInImage";
 import { ChevronLeftIcon, ChevronRightIcon } from "../components/icons";
 
 type EventPreviewMediaProps = {
@@ -14,6 +14,7 @@ type EventPreviewMediaProps = {
 export function EventPreviewMedia({ photos, eventName }: EventPreviewMediaProps) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const currentPhoto = photos[Math.min(photoIndex, photos.length - 1)];
+  usePreloadImages(getNeighbourPhotoUrls(photos, photoIndex));
 
   if (!currentPhoto) {
     return (
@@ -33,12 +34,9 @@ export function EventPreviewMedia({ photos, eventName }: EventPreviewMediaProps)
           preload="metadata"
         />
       ) : (
-        <Image
+        <FadeInImage
           src={currentPhoto.url}
           alt={`${eventName} attachment ${photoIndex + 1}`}
-          fill
-          unoptimized
-          loader={({ src }) => src}
           className="object-contain"
         />
       )}

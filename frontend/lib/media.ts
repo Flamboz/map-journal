@@ -13,3 +13,11 @@ export function isVideoMedia(media: { url: string }): boolean {
 export function getVideoPosterSrc(url: string): string {
   return url.includes("#") ? url : `${url}#t=0.1`;
 }
+
+/** The photos either side of `index` (wrapping around), skipping videos, for loading ahead of time. */
+export function getNeighbourPhotoUrls(media: { url: string }[], index: number): string[] {
+  if (media.length < 2) return [];
+
+  const neighbours = [media[(index + 1) % media.length], media[(index - 1 + media.length) % media.length]];
+  return [...new Set(neighbours.flatMap((item) => (item && !isVideoMedia(item) ? [item.url] : [])))];
+}
