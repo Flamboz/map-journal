@@ -21,10 +21,9 @@ function BackToMapIcon() {
 function TimelineIcon() {
   return (
     <svg aria-hidden="true" className={ICON_CLASS} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 3v18" />
-      <circle cx="6" cy="8" r="2" />
-      <circle cx="6" cy="16" r="2" />
-      <path d="M11 8h9M11 16h6" />
+      <circle cx="5" cy="19" r="2" />
+      <path d="M7 19h9.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H17" />
+      <circle cx="19" cy="5" r="2" />
     </svg>
   );
 }
