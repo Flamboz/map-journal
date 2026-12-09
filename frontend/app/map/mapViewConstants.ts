@@ -47,6 +47,32 @@ export function createClusterIcon(cluster: { getChildCount: () => number }): Div
   });
 }
 
+/**
+ * The pin of the event "Show on map" opened: larger, with a pulsing ring under
+ * its tip so it stands out among the other pins.
+ */
+export function createHighlightedMarkerIcon(eventCount: number, label: string): DivIcon {
+  const countBadge =
+    eventCount > 1
+      ? `<span style="position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--cluster-badge-bg);color:var(--cluster-badge-text);font-size:11px;line-height:18px;font-weight:700;text-align:center;box-sizing:border-box;">${Math.floor(eventCount)}</span>`
+      : "";
+
+  return new DivIcon({
+    className: "",
+    iconSize: [44, 44],
+    iconAnchor: [22, 44],
+    popupAnchor: [0, -40],
+    html: `
+      <span class="sr-only">${escapeHtml(label)}, highlighted</span>
+      <div aria-hidden="true" style="position:relative;width:44px;height:44px;">
+        <span class="pin-highlight-ring"></span>
+        <img src="${withBasePath("/leaflet/pin.svg")}" alt="" style="position:relative;width:44px;height:44px;display:block;" />
+        ${countBadge}
+      </div>
+    `,
+  });
+}
+
 export function createMarkerIconWithCount(eventCount: number, label: string): DivIcon {
   const safeCount = Math.max(1, Math.floor(eventCount));
 

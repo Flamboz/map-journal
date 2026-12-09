@@ -39,11 +39,18 @@ vi.mock("react-leaflet", () => ({
   Marker: ({
     position,
     eventHandlers,
+    zIndexOffset,
   }: {
     position: [number, number];
     eventHandlers?: { click?: () => void };
+    zIndexOffset?: number;
   }) => (
-    <button type="button" data-testid="marker" onClick={() => eventHandlers?.click?.()}>
+    <button
+      type="button"
+      data-testid="marker"
+      data-highlighted={(zIndexOffset ?? 0) > 0}
+      onClick={() => eventHandlers?.click?.()}
+    >
       {position.join(",")}
     </button>
   ),
@@ -136,7 +143,7 @@ describe("MapView", () => {
 
     const preview = within(await screen.findByRole("dialog"));
     expect(preview.getByText("River Walk")).toBeInTheDocument();
-    expect(preview.getByRole("link", { name: "View full →" })).toBeInTheDocument();
+    expect(preview.getByRole("link", { name: /^View full/ })).toBeInTheDocument();
   });
 
   it("groups events within 20m into one marker", async () => {
@@ -631,6 +638,25 @@ describe("MapView", () => {
 
     expect(await within(await screen.findByRole("dialog")).findByText("Linked Event")).toBeInTheDocument();
     expect(mockSetView).toHaveBeenLastCalledWith([48.36, 24.4], 16);
+  });
+
+  it("highlights the pin of the linked event until the map is tapped", async () => {
+    vi.mocked(fetchUserEvents).mockResolvedValue([
+      makeMapEvent({ id: "00000000-0000-4000-8000-000000000082", name: "Linked", lat: 48.36, lng: 24.4 }),
+      makeMapEvent({ id: "00000000-0000-4000-8000-000000000083", name: "Other", lat: 50.45, lng: 30.52 }),
+    ]);
+
+    render(<MapView focusEventId="00000000-0000-4000-8000-000000000082" />);
+
+    await waitFor(() => expect(screen.getAllByTestId("marker")).toHaveLength(2));
+    const highlighted = () => screen.getAllByTestId("marker").filter((marker) => marker.dataset.highlighted === "true");
+    expect(highlighted().map((marker) => marker.textContent)).toEqual(["48.36,24.4"]);
+
+    act(() => {
+      clickHandlers.click?.({ latlng: { lat: 49.84, lng: 24.03 } });
+    });
+
+    await waitFor(() => expect(highlighted()).toHaveLength(0));
   });
 
   it("keeps the current search and a typed draft when the layout switches", async () => {

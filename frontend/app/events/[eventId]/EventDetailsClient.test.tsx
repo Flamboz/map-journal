@@ -133,7 +133,7 @@ it("moves the event to a searched place on save", async () => {
   render(<EventDetailsClient initialEvent={initialEvent} {...defaultClientShellProps} />);
 
   fireEvent.click(screen.getByRole("button", { name: "Edit event" }));
-  expect(screen.getByText("Lviv (49.8400, 24.0300)")).toBeInTheDocument();
+  expect(screen.getByText("Lviv")).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText("Search a new location"), { target: { value: "Kyiv" } });
   fireEvent.click(screen.getByRole("button", { name: "Search" }));

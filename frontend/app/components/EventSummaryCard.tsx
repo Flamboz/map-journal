@@ -34,7 +34,8 @@ export function EventSummaryCard({ event, className = "", footer }: EventSummary
 
   return (
     <div className={`@container min-w-0 flex-1 ${className}`}>
-      <div className="paper-card flex flex-col">
+      {/* The whole card opens the event: the "View full" link is stretched over it (see below). */}
+      <div className="paper-card relative flex flex-col transition hover:border-[color:var(--accent-weak)]">
         <div className="flex flex-col gap-3 p-3 @min-[460px]:flex-row @min-[460px]:items-start @min-[460px]:gap-4 @min-[460px]:p-4">
           <EventCardPhoto photos={event.photos ?? []} eventName={event.name} />
 
@@ -80,7 +81,9 @@ export function EventSummaryCard({ event, className = "", footer }: EventSummary
 
               <Link
                 href={`/events/${encodeURIComponent(event.id)}`}
-                className={`${TEXT_LINK_CLASS} ml-auto whitespace-nowrap`}
+                aria-label={`View full: ${event.name}`}
+                // after: covers the card so a tap anywhere opens it; photo arrows and the footer sit above it.
+                className={`${TEXT_LINK_CLASS} ml-auto whitespace-nowrap after:absolute after:inset-0 after:rounded-[var(--radius-lg)] after:content-['']`}
               >
                 View full →
               </Link>
@@ -88,7 +91,7 @@ export function EventSummaryCard({ event, className = "", footer }: EventSummary
           </div>
         </div>
 
-        {footer}
+        {footer && <div className="relative z-10">{footer}</div>}
       </div>
     </div>
   );

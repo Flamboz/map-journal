@@ -55,6 +55,8 @@ export default function MapView({ initialError = null, focusEventId = null }: Ma
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isMobileDraftOpen, setIsMobileDraftOpen] = useState(false);
   const [eventsVersion, setEventsVersion] = useState(0);
+  // The event "Show on map" linked to stays highlighted until the person moves on.
+  const [highlightedEventId, setHighlightedEventId] = useState<string | null>(focusEventId);
   const draftForm = useEventDraftForm();
   const savedNotice = useSavedEventNotice();
   const [fitBoundsRequest, setFitBoundsRequest] = useState<FitBoundsRequest | null>(null);
@@ -165,7 +167,15 @@ export default function MapView({ initialError = null, focusEventId = null }: Ma
   }
 
   function handleMapClick(coords: Coordinates) {
+    setHighlightedEventId(null);
     draft.openDraftFromMapClick(coords);
+  }
+
+  function handleOpenGroup(groupIndex: number) {
+    if (!groupedEvents[groupIndex]?.events.some((event) => event.id === highlightedEventId)) {
+      setHighlightedEventId(null);
+    }
+    preview.openGroup(groupIndex);
   }
 
   function handlePlaceSelect(place: PlaceSearchResult) {
@@ -197,6 +207,7 @@ export default function MapView({ initialError = null, focusEventId = null }: Ma
     <MapCanvas
       centerState={centerState}
       groupedEvents={groupedEvents}
+      highlightedEventId={highlightedEventId}
       draftPosition={draft.draftPosition}
       eventsVersion={eventsVersion}
       fitBoundsRequest={fitBoundsRequest}
@@ -209,7 +220,7 @@ export default function MapView({ initialError = null, focusEventId = null }: Ma
       onMapClick={handleMapClick}
       onMapMoveEnd={saveMapPositionLater}
       onShowAllEvents={() => fitMapToEvents(visibleEvents)}
-      onOpenGroup={preview.openGroup}
+      onOpenGroup={handleOpenGroup}
       onToggleFullscreen={viewport.toggleFullscreen}
       onLocate={locate}
     />

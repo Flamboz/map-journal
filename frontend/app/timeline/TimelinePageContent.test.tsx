@@ -64,6 +64,6 @@ describe("TimelinePageContent", () => {
     expect(screen.getByText("Journey timeline")).toBeInTheDocument();
     expect(screen.getByText("2 events across 2 years")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Trip" })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "View full →" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: /^View full/ })).toHaveLength(2);
   });
 });

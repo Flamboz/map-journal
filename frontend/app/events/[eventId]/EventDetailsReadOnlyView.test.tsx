@@ -4,12 +4,13 @@ import { makeMapEvent } from "../../../test/fixtures";
 import EventDetailsReadOnlyView from "./EventDetailsReadOnlyView";
 
 describe("EventDetailsReadOnlyView", () => {
-  it("shows where the event is and links to it on the map", () => {
+  it("shows the place by name, not coordinates, and links to it on the map", () => {
     const event = makeMapEvent({ id: "550e8400-e29b-41d4-a716-446655440077", city: "Lviv", lat: 49.8419, lng: 24.0315 });
 
     render(<EventDetailsReadOnlyView event={event} dateText="2 May 2026" />);
 
-    expect(screen.getByText("Lviv (49.8419, 24.0315)")).toBeInTheDocument();
+    expect(screen.getByText("Lviv")).toBeInTheDocument();
+    expect(screen.queryByText(/49\.8419/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Show on map" })).toHaveAttribute(
       "href",
       "/?event=550e8400-e29b-41d4-a716-446655440077",
@@ -61,5 +62,13 @@ describe("EventDetailsReadOnlyView", () => {
     expect(screen.getByText("Cafe")).toBeInTheDocument();
     expect(screen.getByText("Friends")).toBeInTheDocument();
     expect(screen.getByText("friend@example.com")).toBeInTheDocument();
+  });
+
+  it("falls back to coordinates when the event has no city", () => {
+    const event = makeMapEvent({ city: "", lat: 49.8419, lng: 24.0315 });
+
+    render(<EventDetailsReadOnlyView event={event} dateText="2 May 2026" />);
+
+    expect(screen.getByText("49.8419, 24.0315")).toBeInTheDocument();
   });
 });

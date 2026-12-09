@@ -5,6 +5,7 @@ import { MapContainer, Marker, TileLayer, ZoomControl } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import {
   createClusterIcon,
+  createHighlightedMarkerIcon,
   createMarkerIconWithCount,
   DRAFT_MARKER_ICON,
   MAP_MAX_ZOOM,
@@ -28,6 +29,8 @@ type DraftCoordinates = {
 type MapCanvasProps = {
   centerState: CenterState;
   groupedEvents: MapEventGroup[];
+  /** The event "Show on map" opened; its pin is drawn highlighted. */
+  highlightedEventId?: string | null;
   draftPosition: DraftCoordinates | null;
   eventsVersion: number;
   fitBoundsRequest: FitBoundsRequest | null;
@@ -48,6 +51,7 @@ type MapCanvasProps = {
 export function MapCanvas({
   centerState,
   groupedEvents,
+  highlightedEventId = null,
   draftPosition,
   eventsVersion,
   fitBoundsRequest,
@@ -68,10 +72,15 @@ export function MapCanvas({
     () =>
       groupedEvents.map((group) => {
         const label = getMarkerLabel(group);
-        const icon = group.events.length > 1 ? createMarkerIconWithCount(group.events.length, label) : MARKER_ICON;
-        return { group, label, icon };
+        const isHighlighted = highlightedEventId !== null && group.events.some((event) => event.id === highlightedEventId);
+        const icon = isHighlighted
+          ? createHighlightedMarkerIcon(group.events.length, label)
+          : group.events.length > 1
+            ? createMarkerIconWithCount(group.events.length, label)
+            : MARKER_ICON;
+        return { group, label, icon, isHighlighted };
       }),
-    [groupedEvents],
+    [groupedEvents, highlightedEventId],
   );
 
   return (
@@ -87,12 +96,13 @@ export function MapCanvas({
         <MapEventsHandler onClick={onMapClick} onMoveEnd={onMapMoveEnd} />
         <FitBounds request={fitBoundsRequest} />
         <MarkerClusterGroup key={eventsVersion} iconCreateFunction={createClusterIcon}>
-          {markers.map(({ group, label, icon }, groupIndex) => {
+          {markers.map(({ group, label, icon, isHighlighted }, groupIndex) => {
             return (
               <Marker
                 key={group.id}
                 position={[group.lat, group.lng]}
                 icon={icon}
+                zIndexOffset={isHighlighted ? 1000 : 0}
                 title={label}
                 alt={label}
                 eventHandlers={{
