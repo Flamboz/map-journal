@@ -50,6 +50,8 @@ describe("EventDetailsPageContent", () => {
           id: "550e8400-e29b-41d4-a716-446655440011",
           path: "a.jpg",
           url: `/uploads/user-1/event-${eventId}/a.jpg`,
+          displayUrl: `/uploads/user-1/event-${eventId}/a.jpg`,
+          thumbUrl: `/uploads/user-1/event-${eventId}/a.jpg`,
           createdAt: "2026-03-01T10:00:00.000Z",
         },
       ],

@@ -31,7 +31,12 @@ export const eventAccessLevelSchema = z.enum(["owner", "shared"]);
 export const eventPhotoSchema = z.object({
   id: z.string(),
   path: z.string(),
+  /** The file as uploaded. */
   url: z.string(),
+  /** Resized for carousels and viewers; the original for videos and photos without a copy. */
+  displayUrl: z.string(),
+  /** Resized for lists and grids; the original for videos and photos without a copy. */
+  thumbUrl: z.string(),
   createdAt: z.string(),
 });
 

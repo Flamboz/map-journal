@@ -11,8 +11,9 @@ import {
   selectPhoto,
   selectPhotosForEvent,
 } from "../db/queries/photoQueries";
-import { deleteUploadedFile, getEventUploadDirectory, removeEventUploadDirectoryIfEmpty } from "../utils/fileCleanup";
+import { deletePhotoFiles, getEventUploadDirectory, removeEventUploadDirectoryIfEmpty } from "../utils/fileCleanup";
 import { ALLOWED_UPLOAD_EXTENSIONS, type EventPhotoDto, toPhotoDto } from "./eventModel";
+import { createPhotoVariants, type VariantLogger } from "./photoVariants";
 import { failure, ServiceResult, success } from "./serviceResult";
 
 export type UploadPart = {
@@ -22,7 +23,7 @@ export type UploadPart = {
   file?: NodeJS.ReadableStream;
 };
 
-type StoredPhoto = { id: string; filePath: string };
+type StoredPhoto = { id: string; file_path: string; display_path: string | null; thumb_path: string | null };
 
 function getAllowedUploadExtension(mimetype: string, filename: string): string | null {
   const mediaKind = mimetype.startsWith("image/") ? "image" : mimetype.startsWith("video/") ? "video" : null;
@@ -55,7 +56,7 @@ async function writeUploadPart(file: NodeJS.ReadableStream, absoluteFilePath: st
 async function discardStoredPhotos(userId: number, eventId: string, photos: StoredPhoto[]): Promise<void> {
   await deletePhotos(eventId, photos.map((photo) => photo.id));
   for (const photo of photos) {
-    deleteUploadedFile(photo.filePath);
+    deletePhotoFiles(photo);
   }
 
   removeEventUploadDirectoryIfEmpty(userId, eventId, (await selectPhotosForEvent(eventId)).length);
@@ -65,6 +66,7 @@ export async function uploadEventPhotosForUser(
   eventId: string,
   userId: number,
   parts: AsyncIterable<UploadPart>,
+  log: VariantLogger,
 ): Promise<ServiceResult<EventPhotoDto[]>> {
   const accessFailure = await getOwnerOnlyFailure(eventId, userId, "Cannot upload photos to this event.");
   if (accessFailure) {
@@ -92,19 +94,26 @@ export async function uploadEventPhotosForUser(
 
       const storedFileName = `${randomUUID()}${extension}`;
       const sizeBytes = await writeUploadPart(part.file, path.join(uploadDir, storedFileName));
-      const photo = {
+      const filePath = path.posix.join(`user-${userId}`, `event-${eventId}`, storedFileName);
+      const variants = await createPhotoVariants(filePath, log);
+      const photo: StoredPhoto = {
         id: randomUUID(),
-        filePath: path.posix.join(`user-${userId}`, `event-${eventId}`, storedFileName),
+        file_path: filePath,
+        display_path: variants?.displayPath ?? null,
+        thumb_path: variants?.thumbPath ?? null,
       };
 
       sortOrder += 1;
       await insertPhoto({
-        ...photo,
+        id: photo.id,
         eventId,
+        filePath,
         sortOrder,
         mimeType: mimetype,
         originalName: part.filename || storedFileName,
         sizeBytes,
+        displayPath: photo.display_path,
+        thumbPath: photo.thumb_path,
       });
       storedPhotos.push(photo);
     }
@@ -139,7 +148,7 @@ export async function deleteEventPhotoForUser(
   }
 
   await deletePhotos(eventId, [photoId]);
-  deleteUploadedFile(existingPhoto.file_path);
+  deletePhotoFiles(existingPhoto);
 
   const remainingPhotos = await selectPhotosForEvent(eventId);
   await resequencePhotoSortOrder(remainingPhotos.map((photo) => photo.id));

@@ -23,7 +23,7 @@ export function registerUploadEventPhotosRoute(fastify: FastifyInstance) {
       }
 
       try {
-        const result = await uploadEventPhotosForUser(eventId, userId, request.parts());
+        const result = await uploadEventPhotosForUser(eventId, userId, request.parts(), request.log);
         if (!result.ok) {
           return sendFailure(reply, result.error);
         }

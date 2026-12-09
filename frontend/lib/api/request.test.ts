@@ -18,7 +18,7 @@ afterEach(() => {
 describe("API requests", () => {
   it("sends the bearer token and filters, and makes attachment URLs absolute", async () => {
     const event = makeMapEvent({
-      photos: [{ id: "p1", path: "a.jpg", url: "/uploads/a.jpg?exp=1&sig=x", createdAt: "2026-03-01" }],
+      photos: [{ id: "p1", path: "a.jpg", url: "/uploads/a.jpg?exp=1&sig=x", displayUrl: "/uploads/a.display.webp?exp=1&sig=x", thumbUrl: "/uploads/a.thumb.webp?exp=1&sig=x", createdAt: "2026-03-01" }],
     });
     mockFetchResponse(200, { events: [event] });
 

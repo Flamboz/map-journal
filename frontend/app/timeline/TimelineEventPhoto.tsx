@@ -23,7 +23,7 @@ export function TimelineEventPhoto({ photos }: TimelineEventPhotoProps) {
   return (
     <div className="relative h-40 w-full flex-shrink-0 overflow-hidden rounded-[var(--radius-md)] bg-[color:var(--paper-muted)] sm:aspect-square sm:h-auto sm:w-24">
       <MediaThumbnail
-        src={current.url}
+        src={current.thumbUrl}
         isVideo={isVideoMedia(current)}
         playBadgeClassName="h-10 w-10 sm:h-7 sm:w-7"
       />

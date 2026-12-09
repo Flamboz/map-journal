@@ -100,6 +100,8 @@ async function createEventPhotosTable() {
       mime_type TEXT,
       original_name TEXT,
       size_bytes INTEGER,
+      display_path TEXT,
+      thumb_path TEXT,
       created_at TEXT DEFAULT (datetime('now')),
       FOREIGN KEY(event_id) REFERENCES events(id)
     );
@@ -179,6 +181,9 @@ async function ensureEventsAndPhotosSchema() {
       await ensureColumn("event_photos", "mime_type TEXT");
       await ensureColumn("event_photos", "original_name TEXT");
       await ensureColumn("event_photos", "size_bytes INTEGER");
+      // Resized copies; NULL until made, and for videos and GIFs, which are served as uploaded.
+      await ensureColumn("event_photos", "display_path TEXT");
+      await ensureColumn("event_photos", "thumb_path TEXT");
     }
 
   }

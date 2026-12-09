@@ -64,7 +64,7 @@ export default function AttachmentViewerModal({
             />
           ) : (
             <FadeInImage
-              src={photo.url}
+              src={photo.displayUrl}
               alt={`${eventName} attachment ${photoIndex + 1}`}
               className="h-full w-full object-contain"
             />

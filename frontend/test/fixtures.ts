@@ -28,6 +28,8 @@ export function makePhoto(id: string, overrides: Partial<MapEventPhoto> = {}): M
     id,
     path: `${id}.jpg`,
     url: `/uploads/${id}.jpg`,
+    displayUrl: `/uploads/${id}.display.webp`,
+    thumbUrl: `/uploads/${id}.thumb.webp`,
     createdAt: "2026-03-01T10:00:00.000Z",
     ...overrides,
   };

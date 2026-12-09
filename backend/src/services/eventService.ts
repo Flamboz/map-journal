@@ -14,7 +14,7 @@ import {
 import { upsertMapPosition } from "../db/queries/mapPositionQueries";
 import { deletePhotos, resequencePhotoSortOrder, selectPhotosForEvent, selectPhotosForEvents } from "../db/queries/photoQueries";
 import { replaceEventShares } from "../db/queries/shareQueries";
-import { deleteUploadedFile, removeEventUploadDirectoryIfEmpty } from "../utils/fileCleanup";
+import { deletePhotoFiles, removeEventUploadDirectoryIfEmpty } from "../utils/fileCleanup";
 import { reverseGeocodeCity } from "../utils/geocode";
 import { getBoundingBox, getDistanceMeters } from "../utils/geo";
 import { isValidLatitude, isValidLongitude } from "../utils/validators";
@@ -211,7 +211,7 @@ export async function updateEventForUser(input: UpdateEventInput): Promise<Servi
   });
 
   for (const photo of photosToDelete) {
-    deleteUploadedFile(photo.file_path);
+    deletePhotoFiles(photo);
   }
   removeEventUploadDirectoryIfEmpty(input.userId, input.eventId, orderedPhotoIds.length);
 
@@ -273,7 +273,7 @@ export async function deleteEventForUser(eventId: string, userId: number): Promi
   await withTransaction(() => deleteEventRows(eventId));
 
   for (const photo of photos) {
-    deleteUploadedFile(photo.file_path);
+    deletePhotoFiles(photo);
   }
   removeEventUploadDirectoryIfEmpty(userId, eventId, 0);
 

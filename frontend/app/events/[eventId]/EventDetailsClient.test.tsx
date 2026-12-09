@@ -86,12 +86,16 @@ it("sends staged photo deletions on save", async () => {
     id: "550e8400-e29b-41d4-a716-446655440011",
     path: "a.jpg",
     url: `/uploads/user-1/event-${eventId}/a.jpg`,
+    displayUrl: `/uploads/user-1/event-${eventId}/a.jpg`,
+    thumbUrl: `/uploads/user-1/event-${eventId}/a.jpg`,
     createdAt: "2026-03-01T10:00:00.000Z",
   };
   const photo2 = {
     id: "550e8400-e29b-41d4-a716-446655440012",
     path: "b.jpg",
     url: `/uploads/user-1/event-${eventId}/b.jpg`,
+    displayUrl: `/uploads/user-1/event-${eventId}/b.jpg`,
+    thumbUrl: `/uploads/user-1/event-${eventId}/b.jpg`,
     createdAt: "2026-03-01T10:01:00.000Z",
   };
 
@@ -149,12 +153,16 @@ it("stages preview during edit and applies on save", async () => {
     id: "550e8400-e29b-41d4-a716-446655440011",
     path: "a.jpg",
     url: `/uploads/user-1/event-${eventId}/a.jpg`,
+    displayUrl: `/uploads/user-1/event-${eventId}/a.jpg`,
+    thumbUrl: `/uploads/user-1/event-${eventId}/a.jpg`,
     createdAt: "2026-03-01T10:00:00.000Z",
   };
   const photo2 = {
     id: "550e8400-e29b-41d4-a716-446655440012",
     path: "b.jpg",
     url: `/uploads/user-1/event-${eventId}/b.jpg`,
+    displayUrl: `/uploads/user-1/event-${eventId}/b.jpg`,
+    thumbUrl: `/uploads/user-1/event-${eventId}/b.jpg`,
     createdAt: "2026-03-01T10:01:00.000Z",
   };
 
@@ -287,6 +295,8 @@ describe("EventDetailsClient delete flow", () => {
       id: "550e8400-e29b-41d4-a716-446655440099",
       path: "uploaded.jpg",
       url: `/uploads/user-1/event-${eventId}/uploaded.jpg`,
+      displayUrl: `/uploads/user-1/event-${eventId}/uploaded.jpg`,
+      thumbUrl: `/uploads/user-1/event-${eventId}/uploaded.jpg`,
       createdAt: "2026-03-01T10:05:00.000Z",
     };
 

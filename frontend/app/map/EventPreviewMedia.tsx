@@ -35,7 +35,7 @@ export function EventPreviewMedia({ photos, eventName }: EventPreviewMediaProps)
         />
       ) : (
         <FadeInImage
-          src={currentPhoto.url}
+          src={currentPhoto.displayUrl}
           alt={`${eventName} attachment ${photoIndex + 1}`}
           className="object-contain"
         />

@@ -70,13 +70,20 @@ export type EventPhotoRow = {
   id: string;
   event_id: string;
   file_path: string;
+  display_path: string | null;
+  thumb_path: string | null;
   created_at: string;
 };
 
 export type EventPhotoDto = {
   id: string;
   path: string;
+  /** The file as uploaded. */
   url: string;
+  /** Resized for carousels and viewers; the original when no copy exists. */
+  displayUrl: string;
+  /** Resized for lists and grids; the original when no copy exists. */
+  thumbUrl: string;
   createdAt: string;
 };
 
@@ -104,11 +111,13 @@ export type EventDetailsDto = EventDto & {
   samePinEventIds: string[];
 };
 
-export function toPhotoDto(photo: Pick<EventPhotoRow, "id" | "file_path" | "created_at">): EventPhotoDto {
+export function toPhotoDto(photo: EventPhotoRow): EventPhotoDto {
   return {
     id: photo.id,
     path: photo.file_path,
     url: buildSignedUploadUrl(photo.file_path),
+    displayUrl: buildSignedUploadUrl(photo.display_path ?? photo.file_path),
+    thumbUrl: buildSignedUploadUrl(photo.thumb_path ?? photo.file_path),
     createdAt: photo.created_at,
   };
 }

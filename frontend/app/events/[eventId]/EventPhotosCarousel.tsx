@@ -131,7 +131,7 @@ export default function EventPhotosCarousel({
           />
         ) : (
           <FadeInImage
-            src={currentPhoto.url}
+            src={currentPhoto.displayUrl}
             alt={`${eventName} attachment ${safePhotoIndex + 1}`}
             className="object-contain"
           />

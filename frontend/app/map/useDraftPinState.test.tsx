@@ -53,6 +53,8 @@ describe("useDraftPinState", () => {
           id: "550e8400-e29b-41d4-a716-446655440011",
           path: "a.jpg",
           url: "/uploads/a.jpg",
+          displayUrl: "/uploads/a.jpg",
+          thumbUrl: "/uploads/a.jpg",
           createdAt: "2026-03-01T10:00:00.000Z",
         },
       ],
@@ -62,6 +64,8 @@ describe("useDraftPinState", () => {
         id: "550e8400-e29b-41d4-a716-446655440012",
         path: "b.jpg",
         url: "/uploads/b.jpg",
+        displayUrl: "/uploads/b.jpg",
+        thumbUrl: "/uploads/b.jpg",
         createdAt: "2026-03-01T10:01:00.000Z",
       },
     ]);

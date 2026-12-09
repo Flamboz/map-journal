@@ -67,7 +67,12 @@ export async function requestJson<TSchema extends z.ZodType>(options: RequestOpt
 }
 
 export function resolvePhotoUrls(photos: MapEventPhoto[]): MapEventPhoto[] {
-  return photos.map((photo) => ({ ...photo, url: resolveApiUrl(photo.url) }));
+  return photos.map((photo) => ({
+    ...photo,
+    url: resolveApiUrl(photo.url),
+    displayUrl: resolveApiUrl(photo.displayUrl),
+    thumbUrl: resolveApiUrl(photo.thumbUrl),
+  }));
 }
 
 export function resolveEventPhotoUrls(event: MapEvent): MapEvent {
