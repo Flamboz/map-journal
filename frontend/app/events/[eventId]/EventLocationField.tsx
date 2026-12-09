@@ -19,8 +19,8 @@ export default function EventLocationField({
   onUndo,
 }: EventLocationFieldProps) {
   return (
-    <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-5" aria-labelledby="event-location-heading">
-      <h2 id="event-location-heading" className="text-sm font-semibold text-slate-800">
+    <section className="paper-card space-y-3 p-4 sm:p-6" aria-labelledby="event-location-heading">
+      <h2 id="event-location-heading" className="font-sans text-sm font-semibold text-slate-800">
         Location
       </h2>
 

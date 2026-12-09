@@ -63,7 +63,7 @@ export default function TimelineClient({ labels, stats, initialLabel = null, chi
     <main className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
       <header className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div>
-          <h1 className="mb-1 font-serif text-2xl sm:text-3xl">Journey timeline</h1>
+          <h1 className="mb-1 text-2xl sm:text-3xl">Journey timeline</h1>
           <p className="text-sm text-gray-500">
             {formatCount(stats.count, "event")} across {formatCount(stats.years, "year")}
           </p>

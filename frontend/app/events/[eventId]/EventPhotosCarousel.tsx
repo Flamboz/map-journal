@@ -5,6 +5,7 @@ import type { MapEventPhoto } from "../../../lib/api";
 import { getNeighbourPhotoUrls, getVideoPosterSrc, isVideoMedia } from "../../../lib/media";
 import { FadeInImage, usePreloadImages } from "../../components/FadeInImage";
 import AttachmentViewerModal from "./AttachmentViewerModal";
+import { ButtonVariant, buttonClassName } from "../../components/Button";
 import { IconButton, IconButtonVariant } from "../../components/IconButton";
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, TrashIcon } from "../../components/icons";
 
@@ -71,16 +72,16 @@ export default function EventPhotosCarousel({
 
   if (photos.length === 0) {
     return (
-      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 rounded-2xl bg-[color:var(--empty-bg)] px-5 py-3 text-sm text-gray-600 shadow-inner">
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-dashed border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] px-5 py-3 text-sm text-slate-600">
         <div className="flex items-center gap-2">
-          <svg aria-hidden="true" className="h-5 w-5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <svg aria-hidden="true" className="h-5 w-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7" />
             <path strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M8 3v4M16 3v4M3 11h18" />
           </svg>
           <span>No attachments available</span>
         </div>
         {onAddPhotos && (
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow">
+          <label className={buttonClassName({ variant: ButtonVariant.Secondary, className: "cursor-pointer" })}>
             <PlusIcon />
             <span>Add attachment</span>
             <input
@@ -120,7 +121,7 @@ export default function EventPhotosCarousel({
 
   return (
     <div className="relative">
-      <div className="relative h-56 overflow-hidden rounded-2xl bg-black shadow-sm sm:h-72 md:h-96 lg:h-[360px]">
+      <div className="relative h-56 overflow-hidden rounded-[var(--radius-lg)] bg-black shadow-sm sm:h-72 md:h-96 lg:h-[360px]">
         {isVideoMedia(currentPhoto) ? (
           <video
             key={currentPhoto.id}
@@ -139,9 +140,9 @@ export default function EventPhotosCarousel({
         )}
  
         {/* subtle gradient at bottom for better contrast with controls/text */}
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/30 to-transparent pointer-events-none rounded-b-2xl" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/30 to-transparent pointer-events-none rounded-b-[var(--radius-lg)]" />
         {onAddPhotos && (
-          <label className="absolute right-4 bottom-4 z-30 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-lg cursor-pointer">
+          <label className={buttonClassName({ variant: ButtonVariant.Secondary, className: "absolute bottom-4 right-4 z-30 cursor-pointer shadow-lg" })}>
             <PlusIcon />
             <span>Add attachment</span>
             <input
@@ -218,9 +219,9 @@ export default function EventPhotosCarousel({
       </div>
 
         <div className="mt-4 flex items-center justify-between">
-        <p className="text-sm text-gray-600">Attachment {safePhotoIndex + 1} of {photos.length}</p>
+        <p className="text-sm text-slate-500">Attachment {safePhotoIndex + 1} of {photos.length}</p>
 
-        {isUpdatingPhotos && <span className="text-sm text-gray-600">Updating attachments...</span>}
+        {isUpdatingPhotos && <span className="text-sm text-slate-500">Updating attachments...</span>}
       </div>
 
       {isModalOpen && (

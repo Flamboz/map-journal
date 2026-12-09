@@ -56,7 +56,7 @@ export default async function EventDetailsPageContent({
       >
         Previous event at this pin
       </Link>
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-slate-500">
         Event {samePinNavigation.currentPinEventIndex + 1} of {samePinNavigation.totalEvents} at this pin
       </p>
       <Link

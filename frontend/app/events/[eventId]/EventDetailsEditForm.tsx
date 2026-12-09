@@ -48,14 +48,14 @@ export default function EventDetailsEditForm({
   }
 
   return (
-    <form className="space-y-4 rounded-lg border border-gray-200 bg-white p-5" onSubmit={onSubmit}>
+    <form className="paper-card space-y-4 p-4 sm:p-6" onSubmit={onSubmit}>
       <EventNameField form={form} />
       <EventDateRangeFields form={form} />
       <EventDescriptionField form={form} />
       <EventRatingField form={form} />
       <EventLabelsField form={form} labelOptions={labelOptions} />
       <EventVisitCompanyField form={form} visitCompanyOptions={visitCompanyOptions} />
-      <div className="border-t border-gray-200 pt-3">
+      <div className="border-t border-[color:var(--border-soft)] pt-3">
         <EventVisibilityFields form={form} disabled={isBusy} />
       </div>
 

@@ -115,11 +115,14 @@ body {
   }
 }
 
-h1,
-h2,
-h3,
-[data-heading="journal"] {  
-  font-family: var(--font-heading), "Times New Roman", serif;
+/* In the base layer so a utility class such as font-sans can still override it on one heading. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  [data-heading="journal"] {
+    font-family: var(--font-heading), "Times New Roman", serif;
+  }
 }
 
 .paper-card {

@@ -132,44 +132,40 @@ export default function EventDetailsClient({ initialEvent, pinNavigation, mediaP
       {!state.isEditing && (
         <div className="space-y-6">
           {state.event.lat === initialEvent.lat && state.event.lng === initialEvent.lng && pinNavigation}
+          {/* Like the event cards, photos come first and an event without photos simply has none. */}
+          {!isHydrated
+            ? mediaPlaceholder
+            : state.event.photos.length > 0 && <EventPhotosCarousel photos={state.event.photos} eventName={state.event.name} />}
           <EventDetailsReadOnlyView
             event={state.event}
             dateText={formatEventDateRange(state.event.startDate, state.event.endDate)}
           />
           {!canEdit && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+            <p className="rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] p-4 text-sm text-slate-700">
               This event is shared with you. You can view it here, but edits, deletes, and attachment changes are disabled.
+            </p>
+          )}
+          {canEdit && (
+            <div className="flex flex-col gap-2 sm:flex-row-reverse sm:items-center sm:justify-between">
+              {/* Phones: full-width Edit with Delete below it; wider screens: Delete left, Edit right. */}
+              <Button
+                variant={ButtonVariant.Primary}
+                onClick={startEditing}
+                disabled={deletion.isDeleting}
+                className="w-full sm:w-auto"
+              >
+                Edit event
+              </Button>
+
+              <Button variant={ButtonVariant.DangerQuiet} onClick={deletion.openConfirm} disabled={deletion.isDeleting}>
+                {deletion.isDeleting ? "Deleting..." : "Delete event"}
+              </Button>
             </div>
           )}
         </div>
       )}
-      {!isHydrated && mediaPlaceholder}
 
       <section className="space-y-6">
-        {!state.isEditing && (
-          <>
-            <EventPhotosCarousel photos={state.event.photos} eventName={state.event.name} />
-
-            {canEdit && (
-              <div className="flex flex-col gap-2 sm:flex-row-reverse sm:items-center sm:justify-between">
-                {/* Phones: full-width Edit with Delete below it; wider screens: Delete left, Edit right. */}
-                <Button
-                  variant={ButtonVariant.Primary}
-                  onClick={startEditing}
-                  disabled={deletion.isDeleting}
-                  className="w-full sm:w-auto"
-                >
-                  Edit event
-                </Button>
-
-                <Button variant={ButtonVariant.DangerQuiet} onClick={deletion.openConfirm} disabled={deletion.isDeleting}>
-                  {deletion.isDeleting ? "Deleting..." : "Delete event"}
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-
         {state.isEditing && canEdit && (
           <>
             <EventPhotosCarousel

@@ -26,8 +26,40 @@ describe("EventDetailsReadOnlyView", () => {
 
     render(<EventDetailsReadOnlyView event={event} dateText="2 May 2026" />);
 
-    expect(screen.getByText("SHARED BY")).toBeInTheDocument();
+    expect(screen.getByText("Shared by")).toBeInTheDocument();
     expect(screen.getByText("owner@example.com")).toBeInTheDocument();
-    expect(screen.queryByText("SHARED WITH")).not.toBeInTheDocument();
+    expect(screen.queryByText("Shared with")).not.toBeInTheDocument();
+  });
+
+  it("leaves out empty fields instead of showing None", () => {
+    const event = makeMapEvent({ description: "", rating: null, labels: [], visitCompany: "" });
+
+    render(<EventDetailsReadOnlyView event={event} dateText="2 May 2026" />);
+
+    expect(screen.queryByText("None")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not rated")).not.toBeInTheDocument();
+    expect(screen.queryByText("Visit company")).not.toBeInTheDocument();
+    expect(screen.getByText("Private")).toBeInTheDocument();
+  });
+
+  it("shows the details an event has", () => {
+    const event = makeMapEvent({
+      city: "Kyiv",
+      description: "Flat white by the window",
+      rating: 8,
+      labels: ["Cafe"],
+      visitCompany: "Friends",
+      visibility: "share_with",
+      sharedWithEmails: ["friend@example.com"],
+    });
+
+    render(<EventDetailsReadOnlyView event={event} dateText="2 May 2026" />);
+
+    expect(screen.getByText("2 May 2026 · Kyiv")).toBeInTheDocument();
+    expect(screen.getByText("8/10")).toBeInTheDocument();
+    expect(screen.getByText("Flat white by the window")).toBeInTheDocument();
+    expect(screen.getByText("Cafe")).toBeInTheDocument();
+    expect(screen.getByText("Friends")).toBeInTheDocument();
+    expect(screen.getByText("friend@example.com")).toBeInTheDocument();
   });
 });
