@@ -49,3 +49,32 @@ export function writeSearchFiltersToUrl(searchParams: URLSearchParams, filters: 
     }
   }
 }
+
+/** What the filter panel edits: every filter as a plain value, "" or [] when unset. */
+export type EventFilterValues = {
+  search: string;
+  dateFrom: string;
+  dateTo: string;
+  labels: string[];
+  visitCompany: string;
+};
+
+export function toFilterValues(filters: EventSearchFilters): EventFilterValues {
+  return {
+    search: filters.search ?? "",
+    dateFrom: filters.dateFrom ?? "",
+    dateTo: filters.dateTo ?? "",
+    labels: filters.labels ?? [],
+    visitCompany: filters.visitCompany ?? "",
+  };
+}
+
+export function toSearchFilters(values: EventFilterValues): EventSearchFilters {
+  return {
+    search: values.search.trim() || undefined,
+    dateFrom: values.dateFrom || undefined,
+    dateTo: values.dateTo || undefined,
+    labels: values.labels.length > 0 ? values.labels : undefined,
+    visitCompany: values.visitCompany || undefined,
+  };
+}

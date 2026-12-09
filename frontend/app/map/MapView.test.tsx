@@ -457,7 +457,7 @@ describe("MapView", () => {
     expect(screen.getByText("48.8584,2.2945")).toBeInTheDocument();
   });
 
-  it("runs combined event filters only after Search click", async () => {
+  it("applies combined filters as they change, in one search once changes settle", async () => {
     vi.mocked(fetchAllowedLabels).mockResolvedValue(["Cafe", "Trip"]);
     vi.mocked(fetchAllowedVisitCompanies).mockResolvedValue(["Solo", "Friends"]);
     vi.mocked(fetchUserEvents)
@@ -486,18 +486,15 @@ describe("MapView", () => {
     });
 
     fireEvent.change(screen.getByLabelText("Search events by name or description"), { target: { value: "Cafe" } });
-    fireEvent.change(screen.getByLabelText("Date from"), { target: { value: "2026-03-01" } });
-    fireEvent.change(screen.getByLabelText("Date to"), { target: { value: "2026-03-10" } });
-    fireEvent.change(screen.getByLabelText("Visit company"), { target: { value: "Friends" } });
-
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-03-01" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-03-10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Friends" }));
     fireEvent.click(screen.getByRole("button", { name: "Cafe" }));
     fireEvent.click(screen.getByRole("button", { name: "Trip" }));
 
-    expect(fetchUserEvents).toHaveBeenCalledTimes(1);
-
-    const eventSearchPanel = screen.getByText("Search Events").closest("section");
-    expect(eventSearchPanel).not.toBeNull();
-    fireEvent.click(within(eventSearchPanel as HTMLElement).getByRole("button", { name: "Search" }));
+    expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(fetchUserEvents).toHaveBeenCalledTimes(2);
@@ -533,7 +530,6 @@ describe("MapView", () => {
     expect(screen.getByText("All events (2)")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Search events by name or description"), { target: { value: "Cafe" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
     expect(await screen.findByText("Matching events (1)")).toBeInTheDocument();
     expect(screen.getAllByTestId("marker")).toHaveLength(1);
@@ -562,7 +558,21 @@ describe("MapView", () => {
         visitCompany: "Solo",
       }),
     );
-    expect(await screen.findByRole("button", { name: "Cafe" })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByRole("button", { name: "Remove filter Cafe" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filters, 2 active" })).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove filter Cafe" }));
+
+    await waitFor(() =>
+      expect(fetchUserEvents).toHaveBeenLastCalledWith("token-1", {
+        search: undefined,
+        dateFrom: undefined,
+        dateTo: undefined,
+        labels: undefined,
+        visitCompany: "Solo",
+      }),
+    );
+    expect(window.location.search).toBe("?company=Solo");
   });
 
   it("asks before discarding a draft with typed changes", async () => {
@@ -616,7 +626,6 @@ describe("MapView", () => {
     await waitFor(() => expect(fetchUserEvents).toHaveBeenCalledTimes(1));
 
     fireEvent.change(screen.getByLabelText("Search events by name or description"), { target: { value: "Cafe" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(await screen.findByText("Matching events (1)")).toBeInTheDocument();
 
     act(() => {

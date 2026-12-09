@@ -291,29 +291,45 @@ export function EventRatingField({ form }: EventFieldProps) {
   );
 }
 
-/** Single choice shown as chips; tapping the chosen chip again clears it. */
-export function EventVisitCompanyField({ form, visitCompanyOptions }: EventFieldProps & { visitCompanyOptions: string[] }) {
-  const visitCompany = useWatch({ control: form.control, name: "visitCompany" });
+type SingleChoiceChipsProps = {
+  heading: string;
+  options: string[];
+  value: string;
+  onChange: (value: string) => void;
+  getOptionLabel?: (option: string) => string;
+};
+
+/** Single choice shown as chips; tapping the chosen chip again clears it to "". */
+export function SingleChoiceChips({ heading, options, value, onChange, getOptionLabel }: SingleChoiceChipsProps) {
   const headingId = useId();
 
   return (
     <div role="group" aria-labelledby={headingId}>
-      <FieldLabel id={headingId} text="Visit company" />
+      <FieldLabel id={headingId} text={heading} />
       <div className="flex flex-wrap gap-2">
-        {visitCompanyOptions.map((option) => {
-          const isActive = visitCompany === option;
+        {options.map((option) => {
+          const isActive = value === option;
 
           return (
-            <ChipButton
-              key={option}
-              isActive={isActive}
-              onClick={() => form.setValue("visitCompany", isActive ? "" : option, { shouldDirty: true })}
-            >
-              {option}
+            <ChipButton key={option} isActive={isActive} onClick={() => onChange(isActive ? "" : option)}>
+              {getOptionLabel ? getOptionLabel(option) : option}
             </ChipButton>
           );
         })}
       </div>
     </div>
+  );
+}
+
+export function EventVisitCompanyField({ form, visitCompanyOptions }: EventFieldProps & { visitCompanyOptions: string[] }) {
+  const visitCompany = useWatch({ control: form.control, name: "visitCompany" });
+
+  return (
+    <SingleChoiceChips
+      heading="Visit company"
+      options={visitCompanyOptions}
+      value={visitCompany}
+      onChange={(nextVisitCompany) => form.setValue("visitCompany", nextVisitCompany, { shouldDirty: true })}
+    />
   );
 }
