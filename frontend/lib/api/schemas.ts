@@ -31,7 +31,6 @@ export const eventAccessLevelSchema = z.enum(["owner", "shared"]);
 export const eventPhotoSchema = z.object({
   id: z.string(),
   path: z.string(),
-  /** The file as uploaded. */
   url: z.string(),
   /** Resized for carousels and viewers; the original for videos and photos without a copy. */
   displayUrl: z.string(),
@@ -49,6 +48,8 @@ export const mapEventSchema = z.object({
   rating: z.number().nullable(),
   labels: z.array(z.string()),
   visitCompany: z.string(),
+  /** Neighbourhood or street within the city; "" when unknown. */
+  place: z.string(),
   city: z.string(),
   lat: z.number(),
   lng: z.number(),

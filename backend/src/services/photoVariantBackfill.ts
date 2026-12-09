@@ -6,12 +6,8 @@ import { deletePhotoFiles, getUploadsRoot } from "../utils/fileCleanup";
 import { createPhotoVariants, isResizablePhoto } from "./photoVariants";
 
 /**
- * Makes resized copies for photos uploaded before copies existed. It runs inside
- * the server rather than as a script because the database lives in this
- * process's memory: a second process writing the same file would be
- * overwritten. Photos are served from the original until their copies exist,
- * so this can run in the background after startup; once every photo has copies
- * it finds nothing to do.
+ * Runs in the server rather than as a script because the database lives in its
+ * memory: a second process writing the same file would be overwritten.
  */
 export async function backfillPhotoVariants(log: FastifyBaseLogger): Promise<void> {
   const photos = (await selectPhotosMissingVariants()).filter((photo) => isResizablePhoto(photo.file_path));

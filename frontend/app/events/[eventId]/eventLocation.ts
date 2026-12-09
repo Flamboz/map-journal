@@ -1,8 +1,8 @@
 import type { MapEvent } from "../../../lib/api";
+import { formatEventPlace } from "../../../lib/eventPlace";
 
-/** The place name people recognise; coordinates only when the event has no city. */
-export function formatEventLocation(event: Pick<MapEvent, "city" | "lat" | "lng">): string {
-  return event.city || `${event.lat.toFixed(4)}, ${event.lng.toFixed(4)}`;
+export function formatEventLocation(event: Pick<MapEvent, "place" | "city" | "lat" | "lng">): string {
+  return formatEventPlace(event) || `${event.lat.toFixed(4)}, ${event.lng.toFixed(4)}`;
 }
 
 export function getEventMapHref(eventId: string): string {

@@ -3,8 +3,10 @@
 import { useId, useState } from "react";
 import type { EventSearchFilters, MapEvent } from "../../lib/api";
 import { formatEventDateRange } from "../../lib/dates";
+import { formatEventPlace, type PlaceOption } from "../../lib/eventPlace";
 import { EventAccessBadge } from "../components/EventAccessBadge";
 import { Button, ButtonVariant, TEXT_LINK_CLASS } from "../components/Button";
+import { ChipButton } from "../components/EventFormFields";
 import { ActiveFilterChips, getActiveFilters } from "./ActiveFilterChips";
 import { EventFilterFields } from "./EventFilterFields";
 import { type EventFilterValues, hasActiveSearchFilters, toFilterValues, toSearchFilters } from "./eventSearchFilters";
@@ -13,6 +15,9 @@ import { useLiveEventSearch } from "./useLiveEventSearch";
 type EventSearchFilterPanelProps = {
   labelOptions: string[];
   visitCompanyOptions: string[];
+  placeOptions: PlaceOption[];
+  isAreaOnly: boolean;
+  onAreaOnlyChange: (isAreaOnly: boolean) => void;
   results: MapEvent[];
   initialFilters: EventSearchFilters;
   shouldRunInitialSearch: boolean;
@@ -25,9 +30,18 @@ type EventSearchFilterPanelProps = {
 
 const EMPTY_FILTER_VALUES = toFilterValues({});
 
-function getEmptyResultsMessage(isFiltered: boolean, hasLoadError: boolean): string {
+function getResultsHeading(count: number, isFiltered: boolean, isAreaOnly: boolean): string {
+  if (isAreaOnly) return `In this map area (${count})`;
+  return isFiltered ? `Matching events (${count})` : `All events (${count})`;
+}
+
+function getEmptyResultsMessage(isFiltered: boolean, hasLoadError: boolean, isAreaOnly: boolean): string {
   if (hasLoadError) {
     return "Your events could not be loaded. Reload the page to try again.";
+  }
+
+  if (isAreaOnly) {
+    return "No events in this part of the map. Move the map, or turn off \"This map area\".";
   }
 
   return isFiltered ? "No events match your search and filters." : "No events yet. Click the map to add one.";
@@ -36,6 +50,9 @@ function getEmptyResultsMessage(isFiltered: boolean, hasLoadError: boolean): str
 export function EventSearchFilterPanel({
   labelOptions,
   visitCompanyOptions,
+  placeOptions,
+  isAreaOnly,
+  onAreaOnlyChange,
   results,
   initialFilters,
   shouldRunInitialSearch,
@@ -124,9 +141,9 @@ export function EventSearchFilterPanel({
               values={values}
               labelOptions={labelOptions}
               visitCompanyOptions={visitCompanyOptions}
+              placeOptions={placeOptions}
               onChange={changeValues}
             />
-            {/* On a phone the open filters fill the screen, so offer the way back to the results. */}
             <Button variant={ButtonVariant.Primary} fullWidth onClick={() => setAreFiltersOpen(false)} className="lg:hidden">
               {isSearching ? "Searching..." : `Show ${results.length} ${results.length === 1 ? "event" : "events"}`}
             </Button>
@@ -139,10 +156,15 @@ export function EventSearchFilterPanel({
       {searchError && <p className="mt-2 text-sm text-red-600">{searchError}</p>}
 
       <div className="mt-4 flex flex-1 flex-col border-t lg:min-h-0 border-[color:var(--border-soft)] pt-3">
-        <p className="text-sm font-semibold text-slate-800" aria-live="polite">
-          {isFiltered ? `Matching events (${results.length})` : `All events (${results.length})`}
-          {isSearching && <span className="ml-2 font-normal text-slate-500">Searching...</span>}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-slate-800" aria-live="polite">
+            {getResultsHeading(results.length, isFiltered, isAreaOnly)}
+            {isSearching && <span className="ml-2 font-normal text-slate-500">Searching...</span>}
+          </p>
+          <ChipButton isActive={isAreaOnly} onClick={() => onAreaOnlyChange(!isAreaOnly)} className="shrink-0">
+            This map area
+          </ChipButton>
+        </div>
         {results.length > 0 ? (
           <ul className="mt-2 space-y-2 [scrollbar-width:thin] lg:min-h-0 lg:flex-1 lg:overflow-y-auto" aria-label="Event search results">
             {results.map((event) => (
@@ -154,8 +176,10 @@ export function EventSearchFilterPanel({
                   aria-label={`Open event ${event.name}`}
                 >
                   <p className="break-words font-medium text-slate-900">{event.name}</p>
-                  {event.startDate && (
-                    <p className="text-xs text-slate-600">{formatEventDateRange(event.startDate, event.endDate)}</p>
+                  {(event.startDate || formatEventPlace(event)) && (
+                    <p className="text-xs text-slate-600">
+                      {[formatEventDateRange(event.startDate, event.endDate), formatEventPlace(event)].filter(Boolean).join(" · ")}
+                    </p>
                   )}
                   {event.accessLevel === "shared" && (
                     <div className="mt-1.5 flex min-w-0">
@@ -168,7 +192,7 @@ export function EventSearchFilterPanel({
           </ul>
         ) : (
           <p className="mt-2 text-sm text-slate-600">
-            {getEmptyResultsMessage(isFiltered, hasLoadError)}
+            {getEmptyResultsMessage(isFiltered, hasLoadError, isAreaOnly)}
           </p>
         )}
       </div>

@@ -99,7 +99,6 @@ body {
   background: var(--paper-muted);
 }
 
-/* Ring under the tip of the pin "Show on map" opened (createHighlightedMarkerIcon). */
 .pin-highlight-ring {
   position: absolute;
   left: 50%;

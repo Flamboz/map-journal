@@ -7,6 +7,7 @@ import { ButtonVariant, buttonClassName } from "../../components/Button";
 import { LockIcon } from "../../components/icons";
 import StarRating from "../../components/StarRating";
 import type { MapEvent } from "../../../lib/api";
+import { formatEventPlace } from "../../../lib/eventPlace";
 import { formatEventLocation, getEventMapHref } from "./eventLocation";
 
 // Leaflet needs the browser, so the preview map only loads there.
@@ -65,13 +66,8 @@ function SharingRow({ event }: { event: MapEvent }) {
   );
 }
 
-/**
- * The full event, laid out like the event cards on the map and timeline: name,
- * date and place, rating, description and labels, then the remaining details.
- * Fields without a value are left out rather than shown as "None".
- */
 export default function EventDetailsReadOnlyView({ event, dateText }: EventDetailsReadOnlyViewProps) {
-  const metaText = [dateText, event.city].filter((part) => Boolean(part && part.trim())).join(" · ");
+  const metaText = [dateText, formatEventPlace(event)].filter(Boolean).join(" · ");
 
   return (
     <article className="paper-card p-4 sm:p-6">

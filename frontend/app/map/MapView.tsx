@@ -12,8 +12,9 @@ import { LeftSidebar } from "./LeftSidebar";
 import { MapCanvas } from "./MapCanvas";
 import type { FitBoundsRequest } from "./MapLeafletHelpers";
 import { FOCUSED_EVENT_ZOOM, MAP_MAX_ZOOM, PIN_GROUP_DISTANCE_METERS } from "./mapViewConstants";
-import { findEventPosition, groupEventsByDistance } from "./mapViewHelpers";
-import type { Coordinates } from "./mapViewTypes";
+import { findEventPosition, groupEventsByDistance, isInsideBounds } from "./mapViewHelpers";
+import type { Coordinates, MapBounds } from "./mapViewTypes";
+import { getPlaceOptions } from "../../lib/eventPlace";
 import { MapViewDesktopLayout } from "./MapViewDesktopLayout";
 import { MapViewMobileLayout } from "./MapViewMobileLayout";
 import { SavedEventToast } from "./SavedEventToast";
@@ -55,7 +56,6 @@ export default function MapView({ initialError = null, focusEventId = null }: Ma
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isMobileDraftOpen, setIsMobileDraftOpen] = useState(false);
   const [eventsVersion, setEventsVersion] = useState(0);
-  // The event "Show on map" linked to stays highlighted until the person moves on.
   const [highlightedEventId, setHighlightedEventId] = useState<string | null>(focusEventId);
   const draftForm = useEventDraftForm();
   const savedNotice = useSavedEventNotice();
@@ -64,6 +64,11 @@ export default function MapView({ initialError = null, focusEventId = null }: Ma
   const viewport = useMapViewport(sectionRef, closeSidebar);
   const saveMapPositionLater = useSaveMapPosition(authToken, isLoaded);
   const visibleEvents = search.activeSearch?.results ?? events;
+  const [isAreaOnly, setIsAreaOnly] = useState(false);
+  const [mapBounds, setMapBounds] = useState<MapBounds | null>(null);
+  const listedEvents =
+    isAreaOnly && mapBounds ? visibleEvents.filter((event) => isInsideBounds(event, mapBounds)) : visibleEvents;
+  const placeOptions = useMemo(() => getPlaceOptions(events), [events]);
 
   const groupedEvents = useMemo(
     () => groupEventsByDistance(visibleEvents, PIN_GROUP_DISTANCE_METERS),
@@ -219,6 +224,7 @@ export default function MapView({ initialError = null, focusEventId = null }: Ma
       locationError={locationError}
       onMapClick={handleMapClick}
       onMapMoveEnd={saveMapPositionLater}
+      onMapBoundsChange={setMapBounds}
       onShowAllEvents={() => fitMapToEvents(visibleEvents)}
       onOpenGroup={handleOpenGroup}
       onToggleFullscreen={viewport.toggleFullscreen}
@@ -232,7 +238,10 @@ export default function MapView({ initialError = null, focusEventId = null }: Ma
         key={search.panelKey}
         labelOptions={labelOptions}
         visitCompanyOptions={visitCompanyOptions}
-        results={visibleEvents}
+        results={listedEvents}
+        placeOptions={placeOptions}
+        isAreaOnly={isAreaOnly}
+        onAreaOnlyChange={setIsAreaOnly}
         initialFilters={search.panelFilters}
         shouldRunInitialSearch={search.activeSearch === null}
         isFiltered={search.activeSearch !== null}

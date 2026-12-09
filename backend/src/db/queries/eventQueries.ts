@@ -13,6 +13,7 @@ const ACCESSIBLE_EVENT_SELECT = `
     events.labels,
     events.visit_company,
     events.city,
+    events.place,
     events.lat,
     events.lng,
     events.created_at,
@@ -31,6 +32,7 @@ export type EventFilters = {
   search?: string;
   labels: string[];
   visitCompany?: string;
+  cities: string[];
   dateFrom?: string;
   dateTo?: string;
 };
@@ -52,14 +54,21 @@ export async function selectAccessibleEvents(userId: number, filters: EventFilte
   if (filters.search) {
     const search = filters.search.toLowerCase();
     whereClauses.push(
-      "(instr(unicode_lower(events.title), ?) > 0 OR instr(unicode_lower(COALESCE(events.description, '')), ?) > 0)",
+      `(${["events.title", "events.description", "events.city", "events.place"]
+        .map((column) => `instr(unicode_lower(COALESCE(${column}, '')), ?) > 0`)
+        .join(" OR ")})`,
     );
-    params.push(search, search);
+    params.push(search, search, search, search);
   }
 
   if (filters.labels.length > 0) {
     whereClauses.push(`(${filters.labels.map(() => "events.labels LIKE ?").join(" OR ")})`);
     params.push(...filters.labels.map((label) => `%"${label}"%`));
+  }
+
+  if (filters.cities.length > 0) {
+    whereClauses.push(`events.city IN (${filters.cities.map(() => "?").join(", ")})`);
+    params.push(...filters.cities);
   }
 
   if (filters.visitCompany) {
@@ -112,12 +121,13 @@ export async function insertEvent(input: {
   userId: number;
   fields: EventFields;
   city: string;
+  place: string | null;
   lat: number;
   lng: number;
 }): Promise<void> {
   await run(
-    `INSERT INTO events (id, user_id, title, start_date, end_date, description, rating, labels, visit_company, city, lat, lng)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO events (id, user_id, title, start_date, end_date, description, rating, labels, visit_company, city, place, lat, lng)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       input.eventId,
       input.userId,
@@ -129,6 +139,7 @@ export async function insertEvent(input: {
       JSON.stringify(input.fields.labels),
       input.fields.visitCompany,
       input.city,
+      input.place,
       input.lat,
       input.lng,
     ],
@@ -155,9 +166,34 @@ export async function updateEventFields(eventId: string, fields: EventFields): P
 
 export async function updateEventLocation(
   eventId: string,
-  location: { lat: number; lng: number; city: string },
+  location: { lat: number; lng: number; city: string; place: string | null },
 ): Promise<void> {
-  await run("UPDATE events SET lat = ?, lng = ?, city = ? WHERE id = ?", [location.lat, location.lng, location.city, eventId]);
+  await run("UPDATE events SET lat = ?, lng = ?, city = ?, place = ? WHERE id = ?", [
+    location.lat,
+    location.lng,
+    location.city,
+    location.place,
+    eventId,
+  ]);
+}
+
+export async function selectEventsMissingPlace(): Promise<Array<{ id: string; lat: number; lng: number; city: string | null }>> {
+  return all<{ id: string; lat: number; lng: number; city: string | null }>(
+    "SELECT id, lat, lng, city FROM events WHERE place IS NULL ORDER BY created_at ASC, id ASC",
+  );
+}
+
+/** Stores a looked-up place, unless the event has since moved; fills the city only if it was empty. */
+export async function updateEventPlaceIfUnmoved(
+  event: { id: string; lat: number; lng: number },
+  names: { city: string; place: string },
+): Promise<void> {
+  await run(
+    `UPDATE events
+     SET place = ?, city = CASE WHEN city IS NULL OR city = '' THEN ? ELSE city END
+     WHERE id = ? AND lat = ? AND lng = ?`,
+    [names.place, names.city, event.id, event.lat, event.lng],
+  );
 }
 
 export async function deleteEventRows(eventId: string): Promise<void> {

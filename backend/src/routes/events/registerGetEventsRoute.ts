@@ -19,6 +19,7 @@ export function registerGetEventsRoute(fastify: FastifyInstance) {
           search: request.query.search,
           labels: request.query.labels,
           visitCompany: request.query.visitCompany,
+          places: request.query.places,
           dateFrom: request.query.dateFrom,
           dateTo: request.query.dateTo,
         });

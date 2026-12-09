@@ -1,6 +1,5 @@
 const BLOCK_CLASS = "rounded bg-[color:var(--paper-muted)]";
 
-/** Holds the shape of the event page (photo, event card, actions) while it loads, so nothing jumps. */
 export default function EventDetailsLoadingView() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6" aria-busy="true" aria-label="Loading event details">

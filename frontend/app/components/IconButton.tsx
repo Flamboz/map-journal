@@ -27,7 +27,6 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"
   ref?: Ref<HTMLButtonElement>;
 };
 
-/** A round button holding only an icon, at the same size and shape everywhere. */
 export function IconButton({
   variant = IconButtonVariant.Surface,
   className = "",

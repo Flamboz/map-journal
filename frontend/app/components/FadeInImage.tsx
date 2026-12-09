@@ -39,7 +39,6 @@ export function FadeInImage({ src, alt, className = "object-cover" }: FadeInImag
   );
 }
 
-/** Starts downloading these photos in the background so the next one shown is already in the browser cache. */
 export function usePreloadImages(urls: string[]) {
   const urlsKey = urls.join("\n");
 

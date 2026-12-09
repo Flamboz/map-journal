@@ -26,10 +26,6 @@ function formatDraftPlace(draft: DraftPinState, position: Coordinates): string {
   return draft.draftAddress ?? `Pin at ${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`;
 }
 
-/**
- * Before a pin exists the place search is the way in. Once there is a pin the
- * search folds into the pin's address, with "Change" to bring it back.
- */
 export function DraftPlaceField({ draft, onPlaceSelect }: DraftPlaceFieldProps) {
   const { draftPosition } = draft;
   // Tied to the pin it was opened for, so moving the pin folds the search away again.

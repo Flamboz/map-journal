@@ -38,7 +38,6 @@ type ButtonStyleOptions = {
   className?: string;
 };
 
-/** The button look as classes, for links that should look like buttons. */
 export function buttonClassName({ variant = ButtonVariant.Secondary, fullWidth = false, className = "" }: ButtonStyleOptions = {}) {
   return `${BASE_CLASS} ${VARIANT_CLASS[variant]} ${fullWidth ? "w-full" : ""} ${className}`;
 }

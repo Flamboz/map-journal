@@ -13,11 +13,6 @@ type EventCardPhotoProps = {
 const ARROW_BUTTON_CLASS =
   "absolute top-1/2 z-10 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 @min-[460px]:h-5 @min-[460px]:w-5 @max-[460px]:pointer-coarse:h-10 @max-[460px]:pointer-coarse:w-10";
 
-/**
- * The photo strip of an event card. Sizes follow the card's own width (see
- * EventSummaryCard), so a wide card shows a small square and a narrow one a
- * full-width banner.
- */
 export function EventCardPhoto({ photos, eventName }: EventCardPhotoProps) {
   const [index, setIndex] = useState(0);
 

@@ -5,7 +5,6 @@ type EventDetailsMediaFallbackProps = {
 };
 
 export default function EventDetailsMediaFallback({ photos }: EventDetailsMediaFallbackProps) {
-  // The page shows no photo area for an event without photos, so there is nothing to hold a place for.
   if (photos.length === 0) {
     return null;
   }

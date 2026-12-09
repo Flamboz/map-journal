@@ -4,9 +4,7 @@ import type { FastifyBaseLogger } from "fastify";
 import { deleteUploadedFile, getUploadsRoot } from "../utils/fileCleanup";
 
 export enum PhotoVariant {
-  /** Carousels, previews and the full-screen viewer. */
   Display = "display",
-  /** Lists and grids. */
   Thumb = "thumb",
 }
 
@@ -35,18 +33,15 @@ export function isResizablePhoto(relativePath: string): boolean {
   return RESIZABLE_EXTENSIONS.has(path.extname(relativePath).toLowerCase());
 }
 
-/** `user-1/event-x/abc.jpg` → `user-1/event-x/abc.display.webp`, next to the original. */
 export function getVariantPath(originalPath: string, variant: PhotoVariant): string {
   const { dir, name } = path.posix.parse(originalPath);
   return path.posix.join(dir, `${name}.${variant}.webp`);
 }
 
 /**
- * Writes the display and thumbnail copies of an uploaded photo as WebP. The
- * copies are turned upright from the camera's orientation and carry no
- * metadata, so the GPS position phones embed stays in the original only.
- * Returns null for files that are not resized (videos, GIFs) or that cannot be
- * decoded; those photos keep being served from the original.
+ * The copies carry no metadata, so a phone's GPS position stays in the original
+ * only. Returns null for videos, GIFs and undecodable files, which keep being
+ * served from the original.
  */
 export async function createPhotoVariants(originalPath: string, log: VariantLogger): Promise<PhotoVariantPaths | null> {
   if (!isResizablePhoto(originalPath)) {

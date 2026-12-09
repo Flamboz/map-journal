@@ -132,7 +132,6 @@ export default function EventDetailsClient({ initialEvent, pinNavigation, mediaP
       {!state.isEditing && (
         <div className="space-y-6">
           {state.event.lat === initialEvent.lat && state.event.lng === initialEvent.lng && pinNavigation}
-          {/* Like the event cards, photos come first and an event without photos simply has none. */}
           {!isHydrated
             ? mediaPlaceholder
             : state.event.photos.length > 0 && <EventPhotosCarousel photos={state.event.photos} eventName={state.event.name} />}
@@ -147,7 +146,6 @@ export default function EventDetailsClient({ initialEvent, pinNavigation, mediaP
           )}
           {canEdit && (
             <div className="flex flex-col gap-2 sm:flex-row-reverse sm:items-center sm:justify-between">
-              {/* Phones: full-width Edit with Delete below it; wider screens: Delete left, Edit right. */}
               <Button
                 variant={ButtonVariant.Primary}
                 onClick={startEditing}

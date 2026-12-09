@@ -17,6 +17,21 @@ import type { ReactNode } from "react";
 const mockSetView = vi.fn();
 const mockFitBounds = vi.fn();
 let clickHandlers: { click?: (event: { latlng: { lat: number; lng: number } }) => void } = {};
+// The visible map area the fake map reports; a test can narrow it.
+const WORLD_BOUNDS = { south: -90, west: -180, north: 90, east: 180 };
+let mockBounds = WORLD_BOUNDS;
+// Leaflet hands back the same map every render, so the fake does too.
+const fakeLeafletMap = {
+  setView: (...args: unknown[]) => mockSetView(...args),
+  fitBounds: (...args: unknown[]) => mockFitBounds(...args),
+  whenReady: (callback: () => void) => callback(),
+  getBounds: () => ({
+    getSouth: () => mockBounds.south,
+    getWest: () => mockBounds.west,
+    getNorth: () => mockBounds.north,
+    getEast: () => mockBounds.east,
+  }),
+};
 
 vi.mock("next-auth/react", () => ({
   useSession: vi.fn(),
@@ -54,9 +69,10 @@ vi.mock("react-leaflet", () => ({
       {position.join(",")}
     </button>
   ),
-  useMap: () => ({ setView: mockSetView, fitBounds: mockFitBounds }),
+  useMap: () => fakeLeafletMap,
   useMapEvents: (handlers: { click?: (event: { latlng: { lat: number; lng: number } }) => void }) => {
     clickHandlers = handlers;
+    return fakeLeafletMap;
   },
 }));
 
@@ -554,7 +570,8 @@ describe("MapView", () => {
 
     expect(await screen.findByText("Matching events (1)")).toBeInTheDocument();
     expect(screen.getAllByTestId("marker")).toHaveLength(1);
-    expect(mockFitBounds).toHaveBeenCalledWith([[cafe.lat, cafe.lng]], expect.any(Object));
+    // The map fits itself to the results in an effect that can land just after the heading renders.
+    await waitFor(() => expect(mockFitBounds).toHaveBeenCalledWith([[cafe.lat, cafe.lng]], expect.any(Object)));
     expect(window.location.search).toBe("?q=Cafe");
 
     fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
@@ -562,6 +579,46 @@ describe("MapView", () => {
     expect(await screen.findByText("All events (2)")).toBeInTheDocument();
     expect(screen.getAllByTestId("marker")).toHaveLength(2);
     expect(window.location.search).toBe("");
+  });
+
+  it("filters by the cities events are in", async () => {
+    const kyiv = makeMapEvent({ id: "00000000-0000-4000-8000-000000000095", name: "Brunch", city: "Kyiv", place: "Podil" });
+    const lviv = makeMapEvent({ id: "00000000-0000-4000-8000-000000000096", name: "Coffee", city: "Lviv", lat: 49.84, lng: 24.03 });
+    vi.mocked(fetchUserEvents).mockResolvedValueOnce([kyiv, lviv]).mockResolvedValueOnce([lviv]);
+
+    render(<MapView />);
+    await waitFor(() => expect(screen.getAllByTestId("marker")).toHaveLength(2));
+    expect(screen.getByText(/· Podil, Kyiv$/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lviv 1" }));
+
+    await waitFor(() =>
+      expect(fetchUserEvents).toHaveBeenLastCalledWith("token-1", expect.objectContaining({ places: ["Lviv"] })),
+    );
+    expect(await screen.findByText("Matching events (1)")).toBeInTheDocument();
+    expect(window.location.search).toBe("?places=Lviv");
+  });
+
+  it("lists only the events in the visible map area while This map area is on", async () => {
+    mockBounds = { south: 49, west: 23, north: 50.5, east: 25 };
+    const kyiv = makeMapEvent({ id: "00000000-0000-4000-8000-000000000097", name: "Brunch", city: "Kyiv" });
+    const lviv = makeMapEvent({ id: "00000000-0000-4000-8000-000000000098", name: "Coffee", city: "Lviv", lat: 49.84, lng: 24.03 });
+    vi.mocked(fetchUserEvents).mockResolvedValue([kyiv, lviv]);
+
+    render(<MapView />);
+    expect(await screen.findByText("All events (2)")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "This map area" }));
+
+    expect(screen.getByText("In this map area (1)")).toBeInTheDocument();
+    const results = screen.getByLabelText("Event search results");
+    expect(within(results).getByText("Coffee")).toBeInTheDocument();
+    expect(within(results).queryByText("Brunch")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "This map area" }));
+    expect(screen.getByText("All events (2)")).toBeInTheDocument();
+    mockBounds = WORLD_BOUNDS;
   });
 
   it("restores and runs the search saved in the URL", async () => {

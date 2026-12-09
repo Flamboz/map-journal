@@ -22,3 +22,10 @@ export type DraftSaveStatus =
       currentFileName: string;
       progressPercent: number;
     };
+
+export type MapBounds = {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+};

@@ -10,6 +10,7 @@ export function makeMapEvent(overrides: Partial<MapEvent> = {}): MapEvent {
     rating: null,
     labels: [],
     visitCompany: "",
+    place: "",
     city: "",
     lat: 50.45,
     lng: 30.52,

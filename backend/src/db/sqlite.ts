@@ -82,6 +82,7 @@ async function createEventsTable() {
       labels TEXT DEFAULT '[]',
       visit_company TEXT DEFAULT '',
       city TEXT DEFAULT '',
+      place TEXT,
       lat REAL NOT NULL,
       lng REAL NOT NULL,
       created_at TEXT DEFAULT (datetime('now'))
@@ -171,6 +172,8 @@ async function ensureEventsAndPhotosSchema() {
     await ensureColumn("events", "labels TEXT DEFAULT '[]'");
     await ensureColumn("events", "visit_company TEXT DEFAULT ''");
     await ensureColumn("events", "city TEXT DEFAULT ''");
+    // Neighbourhood or street within the city; NULL until looked up, '' when the geocoder had none.
+    await ensureColumn("events", "place TEXT");
 
     const hasEventPhotosTable = await tableExists("event_photos");
     if (!hasEventPhotosTable) {

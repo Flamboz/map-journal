@@ -47,10 +47,6 @@ export function createClusterIcon(cluster: { getChildCount: () => number }): Div
   });
 }
 
-/**
- * The pin of the event "Show on map" opened: larger, with a pulsing ring under
- * its tip so it stands out among the other pins.
- */
 export function createHighlightedMarkerIcon(eventCount: number, label: string): DivIcon {
   const countBadge =
     eventCount > 1

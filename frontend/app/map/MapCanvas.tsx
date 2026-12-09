@@ -13,9 +13,8 @@ import {
 } from "./mapViewConstants";
 import { FitBounds, type FitBoundsRequest, MapEventsHandler, RecenterMap } from "./MapLeafletHelpers";
 import { getMarkerLabel, type MapEventGroup } from "./mapViewHelpers";
-import type { CenterState, Coordinates } from "./mapViewTypes";
+import type { CenterState, Coordinates, MapBounds } from "./mapViewTypes";
 
-// One stack of map buttons, drawn like Leaflet's zoom buttons (styled in globals.css) so all map controls match.
 const MAP_CONTROL_STACK_CLASS =
   "absolute bottom-8 right-3 z-[1000] flex flex-col divide-y divide-[color:var(--border-soft)] overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] shadow-md";
 const MAP_CONTROL_BUTTON_CLASS =
@@ -29,7 +28,6 @@ type DraftCoordinates = {
 type MapCanvasProps = {
   centerState: CenterState;
   groupedEvents: MapEventGroup[];
-  /** The event "Show on map" opened; its pin is drawn highlighted. */
   highlightedEventId?: string | null;
   draftPosition: DraftCoordinates | null;
   eventsVersion: number;
@@ -42,6 +40,7 @@ type MapCanvasProps = {
   locationError?: string | null;
   onMapClick: (coords: DraftCoordinates) => void;
   onMapMoveEnd: (position: Coordinates & { zoom: number }) => void;
+  onMapBoundsChange: (bounds: MapBounds) => void;
   onShowAllEvents: () => void;
   onOpenGroup: (groupIndex: number) => void;
   onToggleFullscreen: () => void;
@@ -63,6 +62,7 @@ export function MapCanvas({
   locationError = null,
   onMapClick,
   onMapMoveEnd,
+  onMapBoundsChange,
   onShowAllEvents,
   onOpenGroup,
   onToggleFullscreen,
@@ -93,7 +93,7 @@ export function MapCanvas({
         />
         <ZoomControl position="bottomleft" />
         <RecenterMap center={centerState.center} zoom={centerState.zoom} />
-        <MapEventsHandler onClick={onMapClick} onMoveEnd={onMapMoveEnd} />
+        <MapEventsHandler onClick={onMapClick} onMoveEnd={onMapMoveEnd} onBoundsChange={onMapBoundsChange} />
         <FitBounds request={fitBoundsRequest} />
         <MarkerClusterGroup key={eventsVersion} iconCreateFunction={createClusterIcon}>
           {markers.map(({ group, label, icon, isHighlighted }, groupIndex) => {

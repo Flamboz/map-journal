@@ -49,7 +49,6 @@ export default async function EventDetailsPageContent({
 
   const samePinNavigation = buildSamePinNavigation(event.id, event.samePinEventIds ?? [event.id]);
 
-  // One line on every screen: arrow buttons at the ends, the position in the middle.
   const pinNavigation = samePinNavigation && (
     <nav aria-label="Events at this pin" className="flex items-center justify-between gap-3">
       <Link

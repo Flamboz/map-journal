@@ -6,6 +6,7 @@ const FILTER_PARAMS: ReadonlyArray<[string, (filters: EventSearchFilters) => str
   ["to", (filters) => filters.dateTo],
   ["labels", (filters) => filters.labels?.join(",")],
   ["company", (filters) => filters.visitCompany],
+  ["places", (filters) => filters.places?.join(",")],
 ];
 
 export function countActiveSearchFilters(filters: EventSearchFilters): number {
@@ -13,7 +14,8 @@ export function countActiveSearchFilters(filters: EventSearchFilters): number {
     (filters.search ? 1 : 0) +
     (filters.dateFrom || filters.dateTo ? 1 : 0) +
     (filters.labels?.length ?? 0) +
-    (filters.visitCompany ? 1 : 0)
+    (filters.visitCompany ? 1 : 0) +
+    (filters.places?.length ?? 0)
   );
 }
 
@@ -29,6 +31,7 @@ export function upsertEvent(events: MapEvent[], savedEvent: MapEvent): MapEvent[
 
 export function readSearchFiltersFromUrl(searchParams: URLSearchParams): EventSearchFilters {
   const labels = searchParams.get("labels")?.split(",").filter(Boolean) ?? [];
+  const places = searchParams.get("places")?.split(",").filter(Boolean) ?? [];
 
   return {
     search: searchParams.get("q") || undefined,
@@ -36,6 +39,7 @@ export function readSearchFiltersFromUrl(searchParams: URLSearchParams): EventSe
     dateTo: searchParams.get("to") || undefined,
     labels: labels.length > 0 ? labels : undefined,
     visitCompany: searchParams.get("company") || undefined,
+    places: places.length > 0 ? places : undefined,
   };
 }
 
@@ -50,13 +54,13 @@ export function writeSearchFiltersToUrl(searchParams: URLSearchParams, filters: 
   }
 }
 
-/** What the filter panel edits: every filter as a plain value, "" or [] when unset. */
 export type EventFilterValues = {
   search: string;
   dateFrom: string;
   dateTo: string;
   labels: string[];
   visitCompany: string;
+  places: string[];
 };
 
 export function toFilterValues(filters: EventSearchFilters): EventFilterValues {
@@ -66,6 +70,7 @@ export function toFilterValues(filters: EventSearchFilters): EventFilterValues {
     dateTo: filters.dateTo ?? "",
     labels: filters.labels ?? [],
     visitCompany: filters.visitCompany ?? "",
+    places: filters.places ?? [],
   };
 }
 
@@ -76,5 +81,6 @@ export function toSearchFilters(values: EventFilterValues): EventSearchFilters {
     dateTo: values.dateTo || undefined,
     labels: values.labels.length > 0 ? values.labels : undefined,
     visitCompany: values.visitCompany || undefined,
+    places: values.places.length > 0 ? values.places : undefined,
   };
 }

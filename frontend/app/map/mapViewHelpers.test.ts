@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeMapEvent } from "../../test/fixtures";
-import { formatShortAddress, getMarkerLabel, groupEventsByDistance } from "./mapViewHelpers";
+import { formatShortAddress, getMarkerLabel, groupEventsByDistance, isInsideBounds } from "./mapViewHelpers";
 
 const METERS_PER_DEGREE_LATITUDE = 111_320;
 
@@ -54,5 +54,21 @@ describe("getMarkerLabel", () => {
 
     expect(getMarkerLabel(single)).toBe("Lake Synevyr");
     expect(getMarkerLabel(shared)).toBe("2 events: Jazz, Cafe");
+  });
+});
+
+describe("isInsideBounds", () => {
+  const kyiv = { lat: 50.45, lng: 30.52 };
+
+  it("tells points inside the visible area from those outside", () => {
+    const aroundKyiv = { south: 50, west: 30, north: 51, east: 31 };
+    expect(isInsideBounds(kyiv, aroundKyiv)).toBe(true);
+    expect(isInsideBounds({ lat: 49.84, lng: 24.03 }, aroundKyiv)).toBe(false);
+  });
+
+  it("handles an area across the date line and a map panned around the world", () => {
+    expect(isInsideBounds({ lat: 0, lng: 179.5 }, { south: -1, west: 179, north: 1, east: 181 })).toBe(true);
+    expect(isInsideBounds({ lat: 0, lng: -179.5 }, { south: -1, west: 179, north: 1, east: 181 })).toBe(true);
+    expect(isInsideBounds(kyiv, { south: 50, west: 390, north: 51, east: 391 })).toBe(true);
   });
 });

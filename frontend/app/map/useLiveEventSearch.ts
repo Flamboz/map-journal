@@ -14,10 +14,6 @@ type UseLiveEventSearchArgs = {
   onSearchCleared: () => void;
 };
 
-/**
- * Applies the filters shortly after they change: a search while any filter is
- * set, and back to every event once the last one is removed.
- */
 export function useLiveEventSearch({ filters, shouldRunInitialSearch, onSearchResults, onSearchCleared }: UseLiveEventSearchArgs) {
   const { authToken } = useAuthSession();
   const filtersKey = JSON.stringify(filters);

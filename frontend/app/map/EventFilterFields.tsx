@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { EventLabelsPicker, SingleChoiceChips } from "../components/EventFormFields";
+import { EventLabelsPicker, MultiChoiceChips, SingleChoiceChips } from "../components/EventFormFields";
+import type { PlaceOption } from "../../lib/eventPlace";
 import {
   DATE_PRESET_LABELS,
   type DateRange,
@@ -17,6 +18,7 @@ type EventFilterFieldsProps = {
   values: EventFilterValues;
   labelOptions: string[];
   visitCompanyOptions: string[];
+  placeOptions: PlaceOption[];
   onChange: (changes: Partial<EventFilterValues>) => void;
 };
 
@@ -96,10 +98,27 @@ function DateFilter({ range, onChange }: { range: DateRange; onChange: (range: D
   );
 }
 
-export function EventFilterFields({ id, values, labelOptions, visitCompanyOptions, onChange }: EventFilterFieldsProps) {
+export function EventFilterFields({ id, values, labelOptions, visitCompanyOptions, placeOptions, onChange }: EventFilterFieldsProps) {
+  const placeCounts = new Map(placeOptions.map((option) => [option.city, option.count]));
+
   return (
     <div id={id} className="space-y-4 border-t border-[color:var(--border-soft)] pt-3 lg:max-h-72 lg:overflow-y-auto lg:pr-1">
       <DateFilter range={{ dateFrom: values.dateFrom, dateTo: values.dateTo }} onChange={onChange} />
+
+      {placeOptions.length > 0 && (
+        <MultiChoiceChips
+          heading="Places"
+          options={placeOptions.map((option) => option.city)}
+          selected={values.places}
+          onChange={(places) => onChange({ places })}
+          getOptionLabel={(city) => (
+            <>
+              {city}{" "}
+              <span className="text-xs opacity-70">{placeCounts.get(city)}</span>
+            </>
+          )}
+        />
+      )}
 
       {labelOptions.length > 0 && (
         <EventLabelsPicker

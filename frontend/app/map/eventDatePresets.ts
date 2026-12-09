@@ -40,7 +40,6 @@ export function getDatePresetRange(preset: FixedDatePreset, today: Date = new Da
   }
 }
 
-/** The fixed preset a range matches exactly, or null for an empty or hand-picked range. */
 export function findDatePreset(range: DateRange, today: Date = new Date()): FixedDatePreset | null {
   return (
     FIXED_DATE_PRESETS.find((preset) => {
@@ -50,7 +49,6 @@ export function findDatePreset(range: DateRange, today: Date = new Date()): Fixe
   );
 }
 
-/** Short text for an active date filter, e.g. "This year" or "1 Mar 2026 – 10 Mar 2026". */
 export function describeDateRange(range: DateRange, today: Date = new Date()): string | null {
   if (!range.dateFrom && !range.dateTo) return null;
 

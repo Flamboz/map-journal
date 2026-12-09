@@ -15,7 +15,7 @@ import { upsertMapPosition } from "../db/queries/mapPositionQueries";
 import { deletePhotos, resequencePhotoSortOrder, selectPhotosForEvent, selectPhotosForEvents } from "../db/queries/photoQueries";
 import { replaceEventShares } from "../db/queries/shareQueries";
 import { deletePhotoFiles, removeEventUploadDirectoryIfEmpty } from "../utils/fileCleanup";
-import { reverseGeocodeCity } from "../utils/geocode";
+import { reverseGeocodeLocation } from "../utils/geocode";
 import { getBoundingBox, getDistanceMeters } from "../utils/geo";
 import { isValidLatitude, isValidLongitude } from "../utils/validators";
 import { type EventFieldsInput, resolveEventFields } from "./eventInput";
@@ -40,6 +40,7 @@ type ListEventsInput = {
   search?: string;
   labels?: string | string[];
   visitCompany?: string;
+  places?: string | string[];
   dateFrom?: string;
   dateTo?: string;
 };
@@ -99,6 +100,11 @@ function toEventFields(event: EventRow): EventFields {
   };
 }
 
+function normalizePlaceFilter(places: string | string[] | undefined): string[] {
+  const values = places === undefined ? [] : Array.isArray(places) ? places : places.split(",");
+  return [...new Set(values.map((place) => place.trim()).filter(Boolean))];
+}
+
 export async function listEventsForUser(input: ListEventsInput): Promise<EventDto[]> {
   const visitCompany = input.visitCompany?.trim();
 
@@ -106,6 +112,7 @@ export async function listEventsForUser(input: ListEventsInput): Promise<EventDt
     search: input.search?.trim() || undefined,
     labels: normalizeLabels(input.labels),
     visitCompany: visitCompany && ALLOWED_VISIT_COMPANIES.has(visitCompany) ? visitCompany : undefined,
+    cities: normalizePlaceFilter(input.places),
     dateFrom: input.dateFrom?.trim() || undefined,
     dateTo: input.dateTo?.trim() || undefined,
   });
@@ -147,10 +154,19 @@ export async function createEventForUser(input: CreateEventInput): Promise<Servi
   }
 
   const eventId = randomUUID();
-  const city = await reverseGeocodeCity(input.lat, input.lng);
+  // A failed lookup leaves place NULL, so the startup backfill tries again later.
+  const names = await reverseGeocodeLocation(input.lat, input.lng);
 
   await withTransaction(async () => {
-    await insertEvent({ eventId, userId: input.userId, fields: fieldsResult.value, city, lat: input.lat, lng: input.lng });
+    await insertEvent({
+      eventId,
+      userId: input.userId,
+      fields: fieldsResult.value,
+      city: names?.city ?? "",
+      place: names?.place ?? null,
+      lat: input.lat,
+      lng: input.lng,
+    });
     await replaceEventShares(eventId, sharingResult.value.recipientUserIds);
     await upsertMapPosition(input.userId, { lat: input.lat, lng: input.lng, zoom: DEFAULT_PIN_ZOOM });
   });
@@ -222,7 +238,7 @@ export async function updateEventForUser(input: UpdateEventInput): Promise<Servi
 async function resolveLocationChange(
   input: UpdateEventInput,
   existingEvent: { lat: number; lng: number },
-): Promise<ServiceResult<{ lat: number; lng: number; city: string } | null>> {
+): Promise<ServiceResult<{ lat: number; lng: number; city: string; place: string | null } | null>> {
   if (input.lat === undefined && input.lng === undefined) {
     return success(null);
   }
@@ -235,8 +251,8 @@ async function resolveLocationChange(
     return success(null);
   }
 
-  const city = await reverseGeocodeCity(input.lat, input.lng);
-  return success({ lat: input.lat, lng: input.lng, city });
+  const names = await reverseGeocodeLocation(input.lat, input.lng);
+  return success({ lat: input.lat, lng: input.lng, city: names?.city ?? "", place: names?.place ?? null });
 }
 
 async function resolvePhotoChanges(input: UpdateEventInput) {

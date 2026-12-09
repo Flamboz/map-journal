@@ -13,7 +13,6 @@ export function deleteUploadedFile(relativePath: string) {
   fs.rmSync(path.join(getUploadsRoot(), relativePath), { force: true });
 }
 
-/** Removes a photo's original and any resized copies. */
 export function deletePhotoFiles(photo: { file_path: string; display_path: string | null; thumb_path: string | null }) {
   for (const relativePath of [photo.file_path, photo.display_path, photo.thumb_path]) {
     if (relativePath) deleteUploadedFile(relativePath);

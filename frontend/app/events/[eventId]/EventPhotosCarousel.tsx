@@ -139,7 +139,6 @@ export default function EventPhotosCarousel({
           />
         )}
  
-        {/* subtle gradient at bottom for better contrast with controls/text */}
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/30 to-transparent pointer-events-none rounded-b-[var(--radius-lg)]" />
         {onAddPhotos && (
           <label className={buttonClassName({ variant: ButtonVariant.Secondary, className: "absolute bottom-4 right-4 z-30 cursor-pointer shadow-lg" })}>

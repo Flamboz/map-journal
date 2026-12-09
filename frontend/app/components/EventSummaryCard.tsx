@@ -2,39 +2,31 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { MapEvent } from "../../lib/api";
 import { formatEventDateRange } from "../../lib/dates";
+import { formatEventPlace } from "../../lib/eventPlace";
 import { EventCardPhoto } from "./EventCardPhoto";
 import StarRating from "./StarRating";
 import { TEXT_LINK_CLASS } from "./Button";
 
 type EventSummaryCardProps = {
   event: MapEvent;
-  /** Classes for the outer box, such as spacing from a timeline line. */
   className?: string;
-  /** Extra actions under the card content, such as the map popup's edit and delete. */
   footer?: ReactNode;
 };
 
 function buildMetaText(event: MapEvent): string {
   const dateText = formatEventDateRange(event.startDate, event.endDate);
-  return [dateText, event.city].filter((part) => Boolean(part && part.trim())).join(" · ");
+  return [dateText, formatEventPlace(event)].filter(Boolean).join(" · ");
 }
 
 /**
- * One event as a card: photo, name, date and place, rating, description,
- * labels and a link to the full event. The timeline and the map popup both use
- * it so they look the same.
- *
- * The layout follows the card's width, not the screen's: from 460px wide it
- * puts a small square photo beside the text. The timeline card is wider than
- * that from a 640px screen up, while the map popup is at most 448px and so
- * always stacks the photo on top.
+ * The layout follows the card's width, not the screen's: from 460px it puts the
+ * photo beside the text. The map popup is at most 448px, so it always stacks.
  */
 export function EventSummaryCard({ event, className = "", footer }: EventSummaryCardProps) {
   const hasRating = event.rating != null;
 
   return (
     <div className={`@container min-w-0 flex-1 ${className}`}>
-      {/* The whole card opens the event: the "View full" link is stretched over it (see below). */}
       <div className="paper-card relative flex flex-col transition hover:border-[color:var(--accent-weak)]">
         <div className="flex flex-col gap-3 p-3 @min-[460px]:flex-row @min-[460px]:items-start @min-[460px]:gap-4 @min-[460px]:p-4">
           <EventCardPhoto photos={event.photos ?? []} eventName={event.name} />

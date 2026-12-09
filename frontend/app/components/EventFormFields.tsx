@@ -31,7 +31,6 @@ const INPUT_CLASS =
   "w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900";
 const DESCRIPTION_COUNTER_THRESHOLD = EVENT_DESCRIPTION_MAX_LENGTH * 0.9;
 
-/** One label style for every event field; renders a `<p>` heading when there is no single input to point at. */
 export function FieldLabel({ htmlFor, id, text, required = false, children }: FieldLabelProps) {
   const content = (
     <>
@@ -63,7 +62,6 @@ type ChipButtonProps = {
   className?: string;
 };
 
-/** A toggle chip: labels, visit company, date presets and the timeline filter. */
 export function ChipButton({ isActive, onClick, children, className = "" }: ChipButtonProps) {
   return (
     <button
@@ -234,34 +232,41 @@ export function EventDescriptionField({ form }: EventFieldProps) {
   );
 }
 
-export function EventLabelsPicker({ labelOptions, selectedLabels, onLabelsChange }: LabelsPickerProps) {
+type MultiChoiceChipsProps = {
+  heading: string;
+  options: string[];
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  getOptionLabel?: (option: string) => ReactNode;
+};
+
+export function MultiChoiceChips({ heading, options, selected, onChange, getOptionLabel }: MultiChoiceChipsProps) {
   const headingId = useId();
 
   return (
     <div role="group" aria-labelledby={headingId}>
-      <FieldLabel id={headingId} text="Labels" />
+      <FieldLabel id={headingId} text={heading} />
       <div className="flex flex-wrap gap-2">
-        {labelOptions.map((label) => {
-          const isActive = selectedLabels.includes(label);
+        {options.map((option) => {
+          const isActive = selected.includes(option);
 
           return (
             <ChipButton
-              key={label}
+              key={option}
               isActive={isActive}
-              onClick={() => {
-                const nextLabels = isActive
-                  ? selectedLabels.filter((currentLabel) => currentLabel !== label)
-                  : [...selectedLabels, label];
-                onLabelsChange(nextLabels);
-              }}
+              onClick={() => onChange(isActive ? selected.filter((current) => current !== option) : [...selected, option])}
             >
-              {label}
+              {getOptionLabel ? getOptionLabel(option) : option}
             </ChipButton>
           );
         })}
       </div>
     </div>
   );
+}
+
+export function EventLabelsPicker({ labelOptions, selectedLabels, onLabelsChange }: LabelsPickerProps) {
+  return <MultiChoiceChips heading="Labels" options={labelOptions} selected={selectedLabels} onChange={onLabelsChange} />;
 }
 
 export function EventLabelsField({ form, labelOptions }: EventFieldProps & { labelOptions: string[] }) {

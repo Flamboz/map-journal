@@ -69,7 +69,6 @@ export async function insertPhoto(photo: {
   );
 }
 
-/** Photos that could have resized copies but do not yet, oldest first. */
 export async function selectPhotosMissingVariants(): Promise<EventPhotoRow[]> {
   return all<EventPhotoRow>(
     `SELECT ${PHOTO_COLUMNS} FROM event_photos WHERE display_path IS NULL OR thumb_path IS NULL ORDER BY created_at ASC, id ASC`,

@@ -4,6 +4,9 @@ export type ReverseGeocodeAddress = {
   pedestrian?: string;
   footway?: string;
   suburb?: string;
+  neighbourhood?: string;
+  quarter?: string;
+  city_district?: string;
   house_number?: string;
   city?: string;
   town?: string;
@@ -134,6 +137,9 @@ function normalizeAddress(address: unknown): ReverseGeocodeAddress | null {
     pedestrian: readString(raw.pedestrian),
     footway: readString(raw.footway),
     suburb: readString(raw.suburb),
+    neighbourhood: readString(raw.neighbourhood),
+    quarter: readString(raw.quarter),
+    city_district: readString(raw.city_district),
     house_number: readString(raw.house_number),
     city: readString(raw.city),
     town: readString(raw.town),
@@ -155,6 +161,18 @@ function extractCity(address: ReverseGeocodeAddress | null, displayName: string 
   return displayName?.split(",").map((part) => part.trim()).find(Boolean) ?? "";
 }
 
+// Empty when only the city is known, so "Podil, Kyiv" never becomes "Kyiv, Kyiv".
+function extractPlace(address: ReverseGeocodeAddress | null, city: string): string {
+  const candidates = [
+    address?.suburb,
+    address?.neighbourhood,
+    address?.quarter,
+    address?.city_district,
+    address?.road ?? address?.pedestrian ?? address?.footway,
+  ];
+  return candidates.map((part) => part?.trim() ?? "").find((part) => part && part !== city) ?? "";
+}
+
 async function reverseGeocode(lat: number, lng: number): Promise<ReverseGeocodeResult> {
   const url = buildReverseGeocodeUrl(lat, lng);
   if (!url) {
@@ -167,11 +185,18 @@ async function reverseGeocode(lat: number, lng: number): Promise<ReverseGeocodeR
   return { address, city: extractCity(address, readString(body.display_name)) };
 }
 
-export async function reverseGeocodeCity(lat: number, lng: number): Promise<string> {
+export type EventLocationNames = {
+  city: string;
+  place: string;
+};
+
+/** City and place name for a pin, or null when the geocoder could not be reached. */
+export async function reverseGeocodeLocation(lat: number, lng: number): Promise<EventLocationNames | null> {
   try {
-    return (await reverseGeocode(lat, lng)).city;
+    const { address, city } = await reverseGeocode(lat, lng);
+    return { city, place: extractPlace(address, city) };
   } catch {
-    return "";
+    return null;
   }
 }
 

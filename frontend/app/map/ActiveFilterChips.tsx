@@ -15,7 +15,6 @@ type ActiveFilter = {
   remove: Partial<EventFilterValues>;
 };
 
-/** Date, label and company filters in effect, each removable, for when the filter fields are folded away. */
 export function getActiveFilters(values: EventFilterValues): ActiveFilter[] {
   const dateText = describeDateRange({ dateFrom: values.dateFrom, dateTo: values.dateTo });
 
@@ -27,6 +26,11 @@ export function getActiveFilters(values: EventFilterValues): ActiveFilter[] {
       remove: { labels: values.labels.filter((selectedLabel) => selectedLabel !== label) },
     })),
     ...(values.visitCompany ? [{ key: "company", text: values.visitCompany, remove: { visitCompany: "" } }] : []),
+    ...values.places.map((city) => ({
+      key: `place-${city}`,
+      text: city,
+      remove: { places: values.places.filter((selectedCity) => selectedCity !== city) },
+    })),
   ];
 }
 

@@ -59,6 +59,7 @@ export type EventRow = {
   labels: string | null;
   visit_company: string | null;
   city: string | null;
+  place: string | null;
   lat: number;
   lng: number;
   created_at: string;
@@ -78,7 +79,6 @@ export type EventPhotoRow = {
 export type EventPhotoDto = {
   id: string;
   path: string;
-  /** The file as uploaded. */
   url: string;
   /** Resized for carousels and viewers; the original when no copy exists. */
   displayUrl: string;
@@ -97,6 +97,8 @@ export type EventDto = {
   labels: string[];
   visitCompany: string;
   city: string;
+  /** Neighbourhood or street within the city; "" when unknown. */
+  place: string;
   lat: number;
   lng: number;
   createdAt: string;
@@ -150,6 +152,7 @@ export function toEventDto(
     labels: parseStoredLabels(event.labels),
     visitCompany: event.visit_company ?? "",
     city: event.city ?? "",
+    place: event.place ?? "",
     lat: event.lat,
     lng: event.lng,
     createdAt: event.created_at,

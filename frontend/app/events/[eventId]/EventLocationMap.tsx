@@ -10,7 +10,6 @@ type EventLocationMapProps = {
 
 const PREVIEW_ZOOM = 15;
 
-/** A small still map of the event's pin. It takes no input; the link laid over it opens the full map. */
 export default function EventLocationMap({ lat, lng }: EventLocationMapProps) {
   return (
     <MapContainer

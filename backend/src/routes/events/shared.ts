@@ -7,6 +7,7 @@ export type EventListQuerystring = {
   dateTo?: string;
   labels?: string | string[];
   visitCompany?: string;
+  places?: string | string[];
 };
 
 export type CreateEventBody = Omit<CreateEventInput, "userId">;

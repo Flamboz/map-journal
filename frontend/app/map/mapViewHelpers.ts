@@ -1,5 +1,5 @@
 import type { MapEvent, ReverseGeocodeAddress } from "../../lib/api";
-import type { Coordinates } from "./mapViewTypes";
+import type { Coordinates, MapBounds } from "./mapViewTypes";
 
 export type MapEventGroup = {
   id: string;
@@ -75,4 +75,15 @@ export function formatShortAddress(address: ReverseGeocodeAddress | null): strin
   const parts = [streetLine, city, address.country].filter((part): part is string => Boolean(part));
 
   return parts.length > 0 ? parts.join(", ") : null;
+}
+
+export function isInsideBounds(point: Coordinates, bounds: MapBounds): boolean {
+  if (point.lat < bounds.south || point.lat > bounds.north) return false;
+  // Leaflet reports longitudes past ±180 once the map is panned around the world; bring them back into range.
+  const width = bounds.east - bounds.west;
+  if (width >= 360) return true;
+  const west = ((((bounds.west + 180) % 360) + 360) % 360) - 180;
+  const east = west + width;
+  const lng = point.lng < west ? point.lng + 360 : point.lng;
+  return lng <= east;
 }

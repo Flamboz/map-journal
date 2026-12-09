@@ -45,7 +45,6 @@ export default function AttachmentViewerModal({
       />
 
       <div className="relative z-[1301] max-h-full w-full max-w-5xl overflow-y-auto rounded-[var(--radius-lg)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] p-3 shadow-lg sm:p-4">
-        {/* Inside the photo, in the same style as the viewer's arrows, rather than straddling its corner. */}
         <IconButton
           aria-label="Close attachment viewer"
           variant={IconButtonVariant.Overlay}

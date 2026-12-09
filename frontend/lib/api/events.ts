@@ -15,6 +15,7 @@ export type EventSearchFilters = {
   dateTo?: string;
   labels?: string[];
   visitCompany?: string;
+  places?: string[];
 };
 
 const eventResponseSchema = z.object({ event: mapEventSchema });
