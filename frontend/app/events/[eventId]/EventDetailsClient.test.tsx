@@ -44,12 +44,15 @@ vi.mock("./EventPhotosCarousel", () => ({
     onAddPhotos,
     onDeletePhoto,
     onSetPreviewPhoto,
+    photos = [],
   }: {
+    photos?: Array<{ id: string }>;
     onAddPhotos?: (files: File[]) => void | Promise<void>;
     onDeletePhoto?: (photoId: string) => void | Promise<void>;
     onSetPreviewPhoto?: (photoId: string) => void | Promise<void>;
   }) => (
     <div data-testid="event-photos-carousel">
+      <output data-testid="carousel-photo-ids">{photos.map((photo) => photo.id).join(",")}</output>
       <button
         type="button"
         onClick={() => onAddPhotos?.([new File(["demo"], "photo.png", { type: "image/png" })])}
@@ -307,8 +310,9 @@ describe("EventDetailsClient delete flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit event" }));
     fireEvent.click(screen.getByRole("button", { name: "Mock add attachments" }));
 
+    // Wait for the upload to reach the page, not just to start: before that there is nothing to discard.
     await waitFor(() => {
-      expect(uploadEventPhotos).toHaveBeenCalled();
+      expect(screen.getByTestId("carousel-photo-ids")).toHaveTextContent(uploadedPhoto.id);
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
