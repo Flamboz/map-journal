@@ -26,7 +26,30 @@ function SharedEventForm({ onSubmit }: { onSubmit: () => void }) {
   );
 }
 
+function PrivateEventForm() {
+  const form = useForm<EventFormState>({ defaultValues: EMPTY_FORM_STATE });
+
+  return (
+    <form>
+      <EventVisibilityFields form={form} />
+    </form>
+  );
+}
+
 describe("EventVisibilityFields", () => {
+  it("shows private as one line and switches to sharing and back", () => {
+    render(<PrivateEventForm />);
+
+    expect(screen.getByText("Private")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Email of the person to share with" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    expect(screen.getByRole("textbox", { name: "Email of the person to share with" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Make private" }));
+    expect(screen.queryByRole("textbox", { name: "Email of the person to share with" })).not.toBeInTheDocument();
+  });
+
   beforeEach(() => {
     vi.mocked(useAuthSession).mockReturnValue({
       status: "authenticated",

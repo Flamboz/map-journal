@@ -10,6 +10,7 @@ type PlaceSearchFormProps = {
   placeholder: string;
   submitLabel: string;
   disabled?: boolean;
+  autoFocus?: boolean;
   className?: string;
   onSelect: (place: PlaceSearchResult) => void;
 };
@@ -21,6 +22,7 @@ export function PlaceSearchForm({
   placeholder,
   submitLabel,
   disabled = false,
+  autoFocus = false,
   className,
   onSelect,
 }: PlaceSearchFormProps) {
@@ -37,6 +39,7 @@ export function PlaceSearchForm({
             onChange={(changeEvent) => placeSearch.changeQuery(changeEvent.target.value)}
             placeholder={placeholder}
             aria-label={inputLabel}
+            autoFocus={autoFocus}
             disabled={disabled}
             className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
           />

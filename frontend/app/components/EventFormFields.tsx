@@ -1,9 +1,10 @@
 "use client";
 
-import { type ChangeEvent, useState } from "react";
+import { type ChangeEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { type UseFormReturn, useWatch } from "react-hook-form";
 import { EVENT_DESCRIPTION_MAX_LENGTH, type EventFormState } from "../../lib/eventForm";
 import { FieldError, getFieldErrorProps } from "./FieldError";
+import { CloseIcon, PlusIcon } from "./icons";
 import StarRating from "./StarRating";
 
 type EventFieldProps = {
@@ -18,16 +19,62 @@ type LabelsPickerProps = {
 
 type FieldLabelProps = {
   htmlFor?: string;
+  id?: string;
   text: string;
   required?: boolean;
+  children?: ReactNode;
 };
 
-function FieldLabel({ htmlFor, text, required = false }: FieldLabelProps) {
-  return (
-    <label className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-800" htmlFor={htmlFor}>
+const FIELD_LABEL_CLASS = "mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-800";
+const INPUT_CLASS =
+  "w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900";
+const DESCRIPTION_COUNTER_THRESHOLD = EVENT_DESCRIPTION_MAX_LENGTH * 0.9;
+
+/** One label style for every event field; renders a `<p>` heading when there is no single input to point at. */
+export function FieldLabel({ htmlFor, id, text, required = false, children }: FieldLabelProps) {
+  const content = (
+    <>
       {required && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[color:var(--accent-indicator)]" />}
       <span>{text}</span>
-    </label>
+    </>
+  );
+
+  return (
+    <div className="flex items-center justify-between gap-2">
+      {htmlFor ? (
+        <label id={id} className={FIELD_LABEL_CLASS} htmlFor={htmlFor}>
+          {content}
+        </label>
+      ) : (
+        <p id={id} className={FIELD_LABEL_CLASS}>
+          {content}
+        </p>
+      )}
+      {children}
+    </div>
+  );
+}
+
+type ChipButtonProps = {
+  isActive: boolean;
+  onClick: () => void;
+  children: ReactNode;
+};
+
+function ChipButton({ isActive, onClick, children }: ChipButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isActive}
+      onClick={onClick}
+      className={`rounded-full border px-3 py-1 text-sm font-medium transition pointer-coarse:min-h-11 ${
+        isActive
+          ? "border-[color:var(--accent-weak)] bg-[color:var(--accent-weak-bg)] text-[color:var(--accent-weak-text)]"
+          : "border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] text-slate-700 hover:bg-[color:var(--paper-muted)]"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -43,9 +90,10 @@ export function EventNameField({ form }: EventFieldProps) {
       <input
         id="event-name"
         aria-required="true"
+        autoComplete="off"
         {...getFieldErrorProps("event-name-error", errors.name?.message)}
         {...register("name")}
-        className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
+        className={INPUT_CLASS}
       />
       <FieldError id="event-name-error" message={errors.name?.message} />
     </div>
@@ -61,45 +109,85 @@ export function EventDateRangeFields({ form }: EventFieldProps) {
     formState: { errors },
   } = form;
   const startDate = useWatch({ control, name: "startDate" });
+  const endDate = useWatch({ control, name: "endDate" });
+  const [isEndDateRequested, setIsEndDateRequested] = useState(false);
+  const isEndDateShown = isEndDateRequested || endDate !== "" || errors.endDate !== undefined;
+
+  // The end date input mounts with this change, so focus it once it exists.
+  useEffect(() => {
+    if (isEndDateRequested) {
+      document.getElementById("event-end-date")?.focus();
+    }
+  }, [isEndDateRequested]);
 
   function handleStartDateChange(nextStartDate: string) {
-    const endDate = getValues("endDate");
-    if (endDate && nextStartDate && endDate < nextStartDate) {
+    const currentEndDate = getValues("endDate");
+    if (currentEndDate && nextStartDate && currentEndDate < nextStartDate) {
       setValue("endDate", "", { shouldValidate: true, shouldDirty: true });
     }
   }
 
+  function removeEndDate() {
+    setIsEndDateRequested(false);
+    setValue("endDate", "", { shouldValidate: true, shouldDirty: true });
+    document.getElementById("event-start-date")?.focus();
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div>
-        <FieldLabel htmlFor="event-start-date" text="Start date" required />
-        <input
-          id="event-start-date"
-          type="date"
-          lang="en-GB"
-          aria-required="true"
-          {...getFieldErrorProps("event-start-date-error", errors.startDate?.message)}
-          {...register("startDate", {
-            onChange: (event: ChangeEvent<HTMLInputElement>) => handleStartDateChange(event.target.value),
-          })}
-          className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
-        />
-        <FieldError id="event-start-date-error" message={errors.startDate?.message} />
+    <div>
+      <div className={isEndDateShown ? "grid grid-cols-2 gap-3" : undefined}>
+        <div className="min-w-0">
+          <FieldLabel htmlFor="event-start-date" text={isEndDateShown ? "Start date" : "Date"} required />
+          <input
+            id="event-start-date"
+            type="date"
+            lang="en-GB"
+            aria-required="true"
+            {...getFieldErrorProps("event-start-date-error", errors.startDate?.message)}
+            {...register("startDate", {
+              onChange: (event: ChangeEvent<HTMLInputElement>) => handleStartDateChange(event.target.value),
+            })}
+            className={`${INPUT_CLASS} min-h-10`}
+          />
+          <FieldError id="event-start-date-error" message={errors.startDate?.message} />
+        </div>
+
+        {isEndDateShown && (
+          <div className="relative min-w-0">
+            <FieldLabel htmlFor="event-end-date" text="End date" />
+            {/* Kept out of the flow so a touch-sized target does not push this input below the start date. */}
+            <button
+              type="button"
+              onClick={removeEndDate}
+              aria-label="Remove end date"
+              className="absolute -top-1 right-0 inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition hover:bg-[color:var(--paper-muted)] hover:text-slate-800 pointer-coarse:-top-2.5 pointer-coarse:-right-1.5 pointer-coarse:h-10 pointer-coarse:w-10"
+            >
+              <CloseIcon className="h-3.5 w-3.5" />
+            </button>
+            <input
+              id="event-end-date"
+              type="date"
+              lang="en-GB"
+              min={startDate || undefined}
+              {...getFieldErrorProps("event-end-date-error", errors.endDate?.message)}
+              {...register("endDate")}
+              className={`${INPUT_CLASS} min-h-10`}
+            />
+            <FieldError id="event-end-date-error" message={errors.endDate?.message} />
+          </div>
+        )}
       </div>
 
-      <div>
-        <FieldLabel htmlFor="event-end-date" text="End date (optional)" />
-        <input
-          id="event-end-date"
-          type="date"
-          lang="en-GB"
-          min={startDate || undefined}
-          {...getFieldErrorProps("event-end-date-error", errors.endDate?.message)}
-          {...register("endDate")}
-          className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
-        />
-        <FieldError id="event-end-date-error" message={errors.endDate?.message} />
-      </div>
+      {!isEndDateShown && (
+        <button
+          type="button"
+          onClick={() => setIsEndDateRequested(true)}
+          className="mt-1 inline-flex items-center gap-1 rounded-[var(--radius-md)] text-sm font-medium text-[color:var(--accent-weak-text)] hover:underline pointer-coarse:min-h-11"
+        >
+          <PlusIcon className="h-3.5 w-3.5" />
+          Add end date
+        </button>
+      )}
     </div>
   );
 }
@@ -111,7 +199,10 @@ export function EventDescriptionField({ form }: EventFieldProps) {
     formState: { errors },
   } = form;
   const descriptionLength = useWatch({ control, name: "description" }).length;
-  const isNearLimit = descriptionLength >= EVENT_DESCRIPTION_MAX_LENGTH * 0.9;
+  const isCounterShown = descriptionLength >= DESCRIPTION_COUNTER_THRESHOLD;
+  const describedBy = [errors.description && "event-description-error", isCounterShown && "event-description-count"]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div>
@@ -121,53 +212,48 @@ export function EventDescriptionField({ form }: EventFieldProps) {
         {...register("description")}
         maxLength={EVENT_DESCRIPTION_MAX_LENGTH}
         aria-invalid={errors.description ? true : undefined}
-        aria-describedby={errors.description ? "event-description-error event-description-count" : "event-description-count"}
+        aria-describedby={describedBy || undefined}
         rows={3}
         onInput={(event) => {
           const textarea = event.currentTarget;
           textarea.style.height = "auto";
           textarea.style.height = `${textarea.scrollHeight}px`;
         }}
-        className="min-h-[84px] w-full resize-none overflow-y-auto rounded-[var(--radius-md)] [field-sizing:content] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
+        className={`${INPUT_CLASS} min-h-[84px] resize-none overflow-y-auto [field-sizing:content]`}
       />
-      <p
-        id="event-description-count"
-        className={`mt-1 text-right text-xs ${isNearLimit ? "text-red-700" : "text-slate-500"}`}
-      >
-        {descriptionLength}/{EVENT_DESCRIPTION_MAX_LENGTH}
-      </p>
+      {isCounterShown && (
+        <p id="event-description-count" className="mt-1 text-right text-xs text-red-700">
+          {descriptionLength}/{EVENT_DESCRIPTION_MAX_LENGTH}
+        </p>
+      )}
       <FieldError id="event-description-error" message={errors.description?.message} />
     </div>
   );
 }
 
 export function EventLabelsPicker({ labelOptions, selectedLabels, onLabelsChange }: LabelsPickerProps) {
+  const headingId = useId();
+
   return (
-    <div>
-      <p className="mb-2 text-sm font-semibold tracking-wide text-slate-700">Labels</p>
+    <div role="group" aria-labelledby={headingId}>
+      <FieldLabel id={headingId} text="Labels" />
       <div className="flex flex-wrap gap-2">
         {labelOptions.map((label) => {
           const isActive = selectedLabels.includes(label);
 
           return (
-            <button
+            <ChipButton
               key={label}
-              type="button"
-              aria-pressed={isActive}
+              isActive={isActive}
               onClick={() => {
                 const nextLabels = isActive
                   ? selectedLabels.filter((currentLabel) => currentLabel !== label)
                   : [...selectedLabels, label];
                 onLabelsChange(nextLabels);
               }}
-              className={`rounded-full border px-3 py-1 text-sm font-medium transition pointer-coarse:min-h-11 ${
-                isActive
-                  ? "border-[color:var(--accent-weak)] bg-[color:var(--accent-weak-bg)] text-[color:var(--accent-weak-text)]"
-                  : "border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] text-slate-700 hover:bg-[color:var(--paper-muted)]"
-              }`}
             >
               {label}
-            </button>
+            </ChipButton>
           );
         })}
       </div>
@@ -193,7 +279,7 @@ export function EventRatingField({ form }: EventFieldProps) {
 
   return (
     <div>
-      <p className="mb-1 text-sm font-semibold text-slate-800">Rating</p>
+      <FieldLabel text="Rating" />
       <StarRating
         rating={rating}
         hoveredRating={hoveredRating}
@@ -205,24 +291,29 @@ export function EventRatingField({ form }: EventFieldProps) {
   );
 }
 
+/** Single choice shown as chips; tapping the chosen chip again clears it. */
 export function EventVisitCompanyField({ form, visitCompanyOptions }: EventFieldProps & { visitCompanyOptions: string[] }) {
-  const { register } = form;
+  const visitCompany = useWatch({ control: form.control, name: "visitCompany" });
+  const headingId = useId();
 
   return (
-    <div>
-      <FieldLabel htmlFor="event-visit-company" text="Visit company" />
-      <select
-        id="event-visit-company"
-        {...register("visitCompany")}
-        className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
-      >
-        <option value="">Select</option>
-        {visitCompanyOptions.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+    <div role="group" aria-labelledby={headingId}>
+      <FieldLabel id={headingId} text="Visit company" />
+      <div className="flex flex-wrap gap-2">
+        {visitCompanyOptions.map((option) => {
+          const isActive = visitCompany === option;
+
+          return (
+            <ChipButton
+              key={option}
+              isActive={isActive}
+              onClick={() => form.setValue("visitCompany", isActive ? "" : option, { shouldDirty: true })}
+            >
+              {option}
+            </ChipButton>
+          );
+        })}
+      </div>
     </div>
   );
 }

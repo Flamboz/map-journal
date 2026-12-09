@@ -11,12 +11,13 @@ import {
   EventNameField,
   EventRatingField,
   EventVisitCompanyField,
+  FieldLabel,
 } from "../components/EventFormFields";
 import { DiscardChangesPrompt } from "../components/DiscardChangesPrompt";
 import { EventVisibilityFields } from "../components/EventVisibilityFields";
-import { PlaceSearchForm } from "../components/PlaceSearchForm";
 import { useUnsavedChangesWarning } from "../components/useUnsavedChangesWarning";
 import { AttachmentGrid } from "./AttachmentGrid";
+import { DraftPlaceField } from "./DraftPlaceField";
 import type { Coordinates } from "./mapViewTypes";
 import type { DraftPinState } from "./useDraftPinState";
 import { getNewDraftValues } from "./useEventDraftForm";
@@ -79,41 +80,28 @@ export function EventDraftForm({
   return (
     <section className="paper-card relative flex flex-col p-4 lg:h-full lg:min-h-0 lg:overflow-y-auto">
       <h2 className="text-2xl text-slate-900 max-lg:pr-12">New Event</h2>
-      <p className="mt-2 inline-flex max-w-full items-center rounded-full border border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] px-3 py-1 text-sm text-slate-700">
-        {draftPosition
-          ? draft.isResolvingAddress
-            ? "Resolving address..."
-            : draft.draftAddress ?? `Pin at ${draftPosition.lat.toFixed(5)}, ${draftPosition.lng.toFixed(5)}`
-          : "Click on the map or search a place to start."}
-      </p>
-
-      <PlaceSearchForm
-        key={draftPosition ? "draft" : "idle"}
-        className="mt-3"
-        inputId="event-panel-place-search"
-        inputLabel="Search place in event form"
-        resultsLabel="Event form place search results"
-        placeholder="City, address, or landmark..."
-        submitLabel="Go"
-        onSelect={onPlaceSelect}
-      />
+      <DraftPlaceField draft={draft} onPlaceSelect={onPlaceSelect} />
 
       {draftPosition && (
-        <form className="mt-3 space-y-3" onSubmit={submit}>
+        <form className="mt-4 space-y-4" onSubmit={submit}>
           <EventNameField form={form} />
           <EventDateRangeFields form={form} />
-          <EventDescriptionField form={form} />
-          <EventRatingField form={form} />
-          <EventLabelsField form={form} labelOptions={labelOptions} />
-          <EventVisitCompanyField form={form} visitCompanyOptions={visitCompanyOptions} />
-          <EventVisibilityFields form={form} disabled={isSaving} />
 
           <div>
-            <p className="mb-1 text-sm font-semibold text-slate-800">Attachments (photos and videos)</p>
+            <FieldLabel text="Photos & videos" />
             <AttachmentGrid
               files={photos}
               onChange={(nextPhotos) => form.setValue("photos", nextPhotos, { shouldDirty: true })}
             />
+          </div>
+
+          <EventDescriptionField form={form} />
+          <EventRatingField form={form} />
+          <EventLabelsField form={form} labelOptions={labelOptions} />
+          <EventVisitCompanyField form={form} visitCompanyOptions={visitCompanyOptions} />
+
+          <div className="border-t border-[color:var(--border-soft)] pt-3">
+            <EventVisibilityFields form={form} disabled={isSaving} />
           </div>
         </form>
       )}

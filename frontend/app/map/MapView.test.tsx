@@ -392,7 +392,7 @@ describe("MapView", () => {
     });
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "City Walk" } });
-    fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-03-04" } });
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-03-04" } });
     fireEvent.change(screen.getByLabelText("Quick upload"), {
       target: {
         files: [file],
@@ -438,6 +438,8 @@ describe("MapView", () => {
     const nameInput = (await screen.findByLabelText("Name")) as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: "Draft title" } });
 
+    expect(screen.queryByLabelText("Search place in event form")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Change place" }));
     fireEvent.change(screen.getByLabelText("Search place in event form"), { target: { value: "Eiffel Tower" } });
     const placeSearchForm = screen.getByLabelText("Search place in event form").closest("form");
     expect(placeSearchForm).not.toBeNull();

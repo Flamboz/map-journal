@@ -84,3 +84,32 @@ export function PlusIcon({ className }: IconProps) {
     </StrokeIcon>
   );
 }
+
+export function LockIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className} strokeWidth={1.75}>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </StrokeIcon>
+  );
+}
+
+export function UsersIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className} strokeWidth={1.75}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M16 4.5a3.5 3.5 0 0 1 0 7" />
+      <path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5" />
+    </StrokeIcon>
+  );
+}
+
+export function MapPinIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className} strokeWidth={1.75}>
+      <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </StrokeIcon>
+  );
+}

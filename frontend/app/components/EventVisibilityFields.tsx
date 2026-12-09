@@ -6,6 +6,7 @@ import { lookupShareableUserEmail } from "../../lib/api";
 import type { EventFormState } from "../../lib/eventForm";
 import { useAuthSession } from "../../lib/useAuthSession";
 import { FieldError, getFieldErrorProps } from "./FieldError";
+import { LockIcon, UsersIcon } from "./icons";
 
 type EventVisibilityFieldsProps = {
   form: UseFormReturn<EventFormState>;
@@ -45,9 +46,14 @@ export function EventVisibilityFields({ form, disabled = false }: EventVisibilit
   const visibility = useWatch({ control: form.control, name: "visibility" });
   const sharedWithEmails = useWatch({ control: form.control, name: "sharedWithEmails" });
   const sharedWithError = form.formState.errors.sharedWithEmails?.message;
+  const isShared = visibility === "share_with";
 
   function handleVisibilityChange(nextVisibility: EventFormState["visibility"]) {
     form.setValue("visibility", nextVisibility, { shouldDirty: true, shouldValidate: true });
+    if (nextVisibility === "share_with") {
+      // The email input mounts with this change; move focus there once it exists.
+      requestAnimationFrame(() => document.getElementById("event-share-email")?.focus());
+    }
   }
 
   function setSharedWithEmails(nextSharedWithEmails: string[]) {
@@ -121,26 +127,31 @@ export function EventVisibilityFields({ form, disabled = false }: EventVisibilit
   }
 
   return (
-    <div className="space-y-3">
-      <div>
-        <label className="mb-1 block text-sm font-semibold text-slate-800" htmlFor="event-visibility">
-          Visibility
-        </label>
-        <select
-          id="event-visibility"
-          value={visibility}
-          onChange={(event) => handleVisibilityChange(event.target.value === "share_with" ? "share_with" : "private")}
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 text-sm text-slate-700">
+        {isShared ? (
+          <UsersIcon className="h-4 w-4 shrink-0 text-slate-500" />
+        ) : (
+          <LockIcon className="h-4 w-4 shrink-0 text-slate-500" />
+        )}
+        <p id="event-visibility-status" className="min-w-0 flex-1">
+          <span className="font-semibold text-slate-800">{isShared ? "Shared" : "Private"}</span>
+          <span className="text-slate-500"> · {isShared ? "people you add can view it" : "only you can see it"}</span>
+        </p>
+        <button
+          type="button"
+          onClick={() => handleVisibilityChange(isShared ? "private" : "share_with")}
           disabled={disabled}
-          className="w-full rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-surface)] px-3 py-2 text-sm text-slate-900"
+          aria-describedby="event-visibility-status"
+          className="shrink-0 rounded-[var(--radius-md)] px-2 py-1 text-sm font-medium text-[color:var(--accent-weak-text)] transition hover:bg-[color:var(--paper-muted)] disabled:opacity-60 pointer-coarse:min-h-11"
         >
-          <option value="private">Private</option>
-          <option value="share_with">Shared</option>
-        </select>
+          {isShared ? "Make private" : "Share"}
+        </button>
       </div>
 
-      {visibility === "share_with" && (
+      {isShared && (
         <div className="space-y-3 rounded-[var(--radius-md)] border border-[color:var(--border-soft)] bg-[color:var(--paper-muted)] p-3">
-          <p className="text-sm text-slate-700">Add existing account emails. Shared users can view this event on their map with read-only access.</p>
+          <p className="text-sm text-slate-700">Add emails of people with an account. They see this event on their map, read-only.</p>
 
           <div className="flex gap-2">
             <div className="relative flex-1">

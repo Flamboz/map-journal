@@ -54,7 +54,9 @@ export default function EventDetailsEditForm({
       <EventRatingField form={form} />
       <EventLabelsField form={form} labelOptions={labelOptions} />
       <EventVisitCompanyField form={form} visitCompanyOptions={visitCompanyOptions} />
-      <EventVisibilityFields form={form} disabled={isBusy} />
+      <div className="border-t border-gray-200 pt-3">
+        <EventVisibilityFields form={form} disabled={isBusy} />
+      </div>
 
       {saveError && <p className="text-sm text-red-600">{saveError}</p>}
 
