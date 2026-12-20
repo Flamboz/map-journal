@@ -23,7 +23,7 @@ export function EventCardPhoto({ photos, eventName }: EventCardPhotoProps) {
   const hasMultiple = photos.length > 1;
 
   return (
-    <div className="relative h-40 w-full flex-shrink-0 overflow-hidden rounded-[var(--radius-md)] bg-[color:var(--paper-muted)] @min-[460px]:aspect-square @min-[460px]:h-auto @min-[460px]:w-24">
+    <div className="relative aspect-4/3 max-h-72 w-full flex-shrink-0 overflow-hidden rounded-[var(--radius-md)] bg-[color:var(--paper-muted)] @min-[460px]:aspect-square @min-[460px]:max-h-none @min-[460px]:w-24">
       <MediaThumbnail
         src={current.thumbUrl}
         isVideo={isVideoMedia(current)}
